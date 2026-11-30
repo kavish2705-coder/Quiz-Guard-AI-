@@ -27,7 +27,13 @@ _FLAG_RECOMMENDATIONS: dict[str, str] = {
     "retrieval_failed": "Evidence retrieval failed; retry or inspect the source document.",
     "retrieval_only_baseline": "Retrieval-only mode: manually verify factual correctness against the retrieved passage(s).",
     "contradicted_by_evidence": "Review the marked answer: retrieved evidence appears to contradict it.",
-    "multiple_supported_options": "Revise the stem or distractors because multiple options appear supported.",
+    "conflicting_evidence": "Review conflicting source passages that show both entailment and contradiction.",
+    "missing_option_claim": "Supply declarative 'option_claims' for all options to enable full NLI verification.",
+    "nli_unavailable": "NLI model is unavailable; review factual grounding manually.",
+    "supported_distractor": "Revise or replace distractor(s) that are factually supported by the source material.",
+    "factually_supported": "Revise or replace distractor(s) that are factually supported by the source material.",
+    "multiple_supported_options": "Revise the question stem or distractors because multiple options are supported.",
+    "ambiguity_not_fully_evaluated": "Supply complete option_claims and ensure NLI/retrieval availability to fully check ambiguity.",
     "ambiguous_question": "Clarify the question stem so only one option is defensible.",
 }
 
@@ -42,7 +48,8 @@ def _indices_for_flag(
     alias_map = {
         "duplicate_options": {"duplicate", "duplicate_option"},
         "weak_distractor": {"unrelated"},
-        "ambiguous_distractor": {"potentially_equivalent"},
+        "ambiguous_distractor": {"potentially_equivalent", "factually_supported"},
+        "supported_distractor": {"factually_supported"},
         "option_parity_mismatch": {"length_imbalance"},
     }
     targets = {flag} | alias_map.get(flag, set())

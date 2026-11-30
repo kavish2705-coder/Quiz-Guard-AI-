@@ -7,7 +7,7 @@ Branch: feature/verification-engine
 from typing import Any
 
 from core.distractor import analyze_distractors
-from core.grounding import baseline_grounding
+from core.grounding import baseline_grounding, detect_ambiguity, verify_grounding
 from core.recommendations import generate_recommendations
 from core.validation import detect_duplicate_options, validate_mcq
 
@@ -78,10 +78,25 @@ def verify_mcq(
         for w in duplicate_warnings
     ]
 
-    grounding_result = baseline_grounding(mcq, document_index, top_k=3)
-    evidence: list[dict[str, Any]] = grounding_result["evidence"]
+    baseline_result = baseline_grounding(mcq, document_index, top_k=3)
+    evidence: list[dict[str, Any]] = baseline_result["evidence"]
 
-    distractor_result = analyze_distractors(mcq, evidence)
+    grounding_result = verify_grounding(mcq, evidence)
+    ambiguity_result = detect_ambiguity(
+        mcq,
+        evidence,
+        document_index=document_index,
+        marked_grounding=grounding_result,
+    )
+
+    supported_distractor_indices = {
+        item["option_index"] for item in ambiguity_result["ambiguous_options"]
+    }
+    distractor_result = analyze_distractors(
+        mcq,
+        evidence,
+        supported_option_indices=supported_distractor_indices,
+    )
     distractors: list[dict[str, Any]] = distractor_result["distractors"]
     distractor_quality = float(distractor_result["distractor_quality"])
 
@@ -90,7 +105,9 @@ def verify_mcq(
     ]
     flags = _merge_flags(
         validation_flags,
+        baseline_result["flags"] if not evidence else [],
         grounding_result["flags"],
+        ambiguity_result["flags"],
         distractor_result["flags"],
         per_distractor_flags,
     )
@@ -98,6 +115,8 @@ def verify_mcq(
     recommendations = generate_recommendations(flags, distractors=distractors)
     needs_review = bool(
         grounding_result["needs_review"]
+        or ambiguity_result["is_ambiguous"]
+        or ambiguity_result["partially_evaluated"]
         or distractor_result["needs_review"]
         or flags
     )

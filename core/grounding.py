@@ -4,11 +4,23 @@ Owner: Member 3 (AI Verification Engineer)
 Branch: feature/verification-engine
 """
 
+from functools import lru_cache
 import re
 from typing import Any
 
+import numpy as np
+
 from core import retrieval as core_retrieval
 from core.validation import validate_mcq
+
+NLI_MODEL_NAME = "cross-encoder/nli-deberta-v3-small"
+NLI_ENTAILMENT_THRESHOLD = 0.80
+NLI_CONTRADICTION_THRESHOLD = 0.80
+
+_COMPLEX_QUESTION_RE = re.compile(
+    r"(?:\b(?:not|except|false|incorrect|never|output|prints|returns|evaluates)\b|>>>|```)",
+    re.IGNORECASE,
+)
 
 _STOPWORDS = frozenset(
     {
@@ -170,182 +182,390 @@ def _score_option_against_evidence(
     }
 
 
-def verify_grounding(
-    mcq: dict[str, Any],
+@lru_cache(maxsize=1)
+def get_nli_model() -> Any:
+    """Load and cache the CPU CrossEncoder NLI model lazily."""
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(NLI_MODEL_NAME, device="cpu")
+
+
+def _extract_nli_label_indices(model: Any) -> dict[str, int]:
+    """Inspect model.config.id2label dynamically without assuming class order."""
+    inner_model = getattr(model, "model", model)
+    config = getattr(inner_model, "config", None)
+    id2label = getattr(config, "id2label", None)
+    if not isinstance(id2label, dict) or not id2label:
+        raise ValueError("NLI model is missing a valid config.id2label mapping.")
+
+    label_to_idx: dict[str, int] = {}
+    for idx, label in id2label.items():
+        label_to_idx[str(label).strip().lower()] = int(idx)
+
+    required = ("entailment", "contradiction", "neutral")
+    missing = [name for name in required if name not in label_to_idx]
+    if missing:
+        raise ValueError(
+            f"NLI model id2label is missing required classes: {', '.join(missing)}."
+        )
+    return label_to_idx
+
+
+def _to_probabilities(raw_scores: Any) -> np.ndarray:
+    """Convert raw NLI logits to probabilities via softmax; avoid double-normalizing."""
+    arr = np.asarray(raw_scores, dtype=float)
+    if arr.ndim == 1:
+        arr = arr.reshape(1, -1)
+    if arr.ndim != 2 or arr.shape[1] < 3:
+        raise ValueError(f"Unexpected NLI prediction shape: {arr.shape}.")
+
+    # Apply softmax only when scores look like unnormalized logits.
+    row_sums = arr.sum(axis=1)
+    already_probs = (
+        np.all(arr >= 0.0)
+        and np.all(arr <= 1.0)
+        and np.all(np.abs(row_sums - 1.0) <= 1e-3)
+    )
+    if already_probs:
+        return arr
+
+    shifted = arr - np.max(arr, axis=1, keepdims=True)
+    exp_scores = np.exp(shifted)
+    return exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
+
+
+def _is_complex_reasoning_question(question: str, claim: str) -> bool:
+    """Detect negative, code-output, or numeric-reasoning patterns needing caution."""
+    combined = f"{question} {claim}"
+    if _COMPLEX_QUESTION_RE.search(combined):
+        return True
+    return bool(re.search(r"\b\d+(?:\.\d+)?\b", claim))
+
+
+def _evaluate_claim_with_nli(
+    question: str,
+    claim: str,
     evidence: list[dict[str, Any]],
+    *,
+    entailment_threshold: float = NLI_ENTAILMENT_THRESHOLD,
+    contradiction_threshold: float = NLI_CONTRADICTION_THRESHOLD,
 ) -> dict[str, Any]:
-    """Evaluate whether the MCQ's designated answer is factually supported.
-
-    Args:
-        mcq: Validated MCQ dictionary.
-        evidence: Retrieved evidence passages from core.retrieval.
-
-    Returns:
-        Grounding assessment dictionary (status, scores, and flags).
-    """
-    question = str(mcq.get("question", ""))
-    options = mcq.get("options", [])
-    correct_index = int(mcq.get("correct_index", 0))
-    correct_answer = str(options[correct_index]) if options else ""
-
-    option_claims = mcq.get("option_claims")
-    if isinstance(option_claims, list) and len(option_claims) == len(options):
-        claim_text = str(option_claims[correct_index])
-    else:
-        claim_text = f"{question} {correct_answer}".strip()
+    """Evaluate a single declarative claim against evidence using cached NLI."""
+    similarities = [
+        float(ev["similarity"])
+        for ev in evidence
+        if isinstance(ev, dict) and ev.get("similarity") is not None
+    ]
+    max_retrieval_score = round(max(similarities), 4) if similarities else None
 
     if not evidence:
         return {
-            "grounding_status": "unsupported",
-            "support_score": 0.0,
-            "retrieval_score": 0.0,
+            "grounding_status": "insufficient_evidence",
+            "retrieval_score": None,
+            "evidence_predictions": [],
             "best_evidence": None,
-            "contradiction_detected": False,
+            "entailment_score": 0.0,
+            "contradiction_score": 0.0,
             "flags": ["no_evidence_found"],
+            "review_reasons": ["No source evidence passages were provided for NLI verification."],
             "needs_review": True,
         }
 
-    scored_passages = [
-        (ev, _score_option_against_evidence(question, correct_answer, claim_text, ev))
-        for ev in evidence
+    if not claim.strip():
+        return {
+            "grounding_status": "needs_review",
+            "retrieval_score": max_retrieval_score,
+            "evidence_predictions": [],
+            "best_evidence": evidence[0],
+            "entailment_score": 0.0,
+            "contradiction_score": 0.0,
+            "flags": ["missing_option_claim", "retrieval_only_baseline"],
+            "review_reasons": [
+                "Declarative 'option_claims' entry is missing; "
+                "falling back to retrieval-only review without concatenating question and answer."
+            ],
+            "needs_review": True,
+        }
+
+    hypothesis = claim.strip()
+    valid_evidence = [
+        ev for ev in evidence if isinstance(ev, dict) and str(ev.get("text", "")).strip()
     ]
+    if not valid_evidence:
+        return {
+            "grounding_status": "insufficient_evidence",
+            "retrieval_score": max_retrieval_score,
+            "evidence_predictions": [],
+            "best_evidence": None,
+            "entailment_score": 0.0,
+            "contradiction_score": 0.0,
+            "flags": ["no_evidence_found"],
+            "review_reasons": ["Retrieved evidence passages contain no text."],
+            "needs_review": True,
+        }
 
-    best_ev, best_metrics = max(
-        scored_passages, key=lambda item: item[1]["support_score"]
-    )
-    max_retrieval_score = max(
-        max(0.0, min(1.0, float(ev.get("similarity", 0.0)))) for ev in evidence
-    )
-    any_contradiction = any(m["contradiction"] for _, m in scored_passages)
-    non_contradicted_support = any(
-        not m["contradiction"] and m["support_score"] >= 0.65
-        for _, m in scored_passages
-    )
+    try:
+        model = get_nli_model()
+        label_map = _extract_nli_label_indices(model)
+        pairs = [(str(ev["text"]), hypothesis) for ev in valid_evidence]
+        raw_preds = model.predict(pairs)
+        probs = _to_probabilities(raw_preds)
+    except Exception as exc:
+        return {
+            "grounding_status": "needs_review",
+            "retrieval_score": max_retrieval_score,
+            "evidence_predictions": [],
+            "best_evidence": valid_evidence[0],
+            "entailment_score": 0.0,
+            "contradiction_score": 0.0,
+            "flags": ["nli_unavailable", "retrieval_only_baseline"],
+            "review_reasons": [
+                f"NLI verification failed or is unavailable ({exc}); "
+                "preserving retrieval-only review status."
+            ],
+            "needs_review": True,
+        }
 
+    ent_idx = label_map["entailment"]
+    con_idx = label_map["contradiction"]
+    neu_idx = label_map["neutral"]
+
+    evidence_predictions: list[dict[str, Any]] = []
+    for ev, row in zip(valid_evidence, probs):
+        ent_score = float(row[ent_idx])
+        con_score = float(row[con_idx])
+        neu_score = float(row[neu_idx])
+
+        pred_entry = _preserve_evidence_item(ev)
+        pred_entry.update(
+            {
+                "hypothesis": hypothesis,
+                "entailment": round(ent_score, 4),
+                "contradiction": round(con_score, 4),
+                "neutral": round(neu_score, 4),
+                "predicted_label": max(
+                    ("entailment", "contradiction", "neutral"),
+                    key=lambda lbl: {
+                        "entailment": ent_score,
+                        "contradiction": con_score,
+                        "neutral": neu_score,
+                    }[lbl],
+                ),
+            }
+        )
+        evidence_predictions.append(pred_entry)
+
+    max_entailment = max(p["entailment"] for p in evidence_predictions)
+    max_contradiction = max(p["contradiction"] for p in evidence_predictions)
+    strong_entailment = max_entailment >= entailment_threshold
+    strong_contradiction = max_contradiction >= contradiction_threshold
+
+    best_ev = max(evidence_predictions, key=lambda p: p["entailment"])
     flags: list[str] = []
-    if any_contradiction and not non_contradicted_support:
-        grounding_status = "unsupported"
-        flags.append("contradicted_by_evidence")
-    elif (
-        best_metrics["support_score"] >= 0.65
-        and best_metrics["answer_overlap"] >= 0.5
-        and max_retrieval_score >= 0.45
-    ):
-        grounding_status = "supported"
-    elif best_metrics["support_score"] >= 0.35 or max_retrieval_score >= 0.40:
+    review_reasons: list[str] = []
+
+    if strong_entailment and strong_contradiction:
         grounding_status = "needs_review"
-        if best_metrics["answer_overlap"] == 0.0:
-            flags.append("answer_not_explicitly_stated")
-        else:
-            flags.append("weak_factual_support")
+        flags.append("conflicting_evidence")
+        review_reasons.append(
+            "Retrieved passages show both strong entailment and strong contradiction; human review required."
+        )
+        needs_review = True
+    elif strong_contradiction:
+        grounding_status = "contradicted"
+        flags.append("contradicted_by_evidence")
+        review_reasons.append(
+            "Option claim is strongly contradicted by retrieved source evidence."
+        )
+        needs_review = True
+    elif strong_entailment:
+        grounding_status = "supported"
+        needs_review = False
+        if _is_complex_reasoning_question(question, hypothesis):
+            flags.append("complex_reasoning_caution")
     else:
-        grounding_status = "unsupported"
+        grounding_status = "insufficient_evidence"
         flags.append("insufficient_evidence")
+        review_reasons.append(
+            "Retrieved passages are neutral or below the NLI support threshold."
+        )
+        needs_review = True
 
     return {
         "grounding_status": grounding_status,
-        "support_score": round(best_metrics["support_score"], 4),
-        "retrieval_score": round(max_retrieval_score, 4),
+        "retrieval_score": max_retrieval_score,
+        "evidence_predictions": evidence_predictions,
         "best_evidence": best_ev,
-        "contradiction_detected": any_contradiction and not non_contradicted_support,
+        "entailment_score": round(max_entailment, 4),
+        "contradiction_score": round(max_contradiction, 4),
         "flags": flags,
-        "needs_review": grounding_status != "supported",
+        "review_reasons": review_reasons,
+        "needs_review": needs_review,
     }
+
+
+def verify_grounding(
+    mcq: dict[str, Any],
+    evidence: list[dict[str, Any]],
+    *,
+    entailment_threshold: float = NLI_ENTAILMENT_THRESHOLD,
+    contradiction_threshold: float = NLI_CONTRADICTION_THRESHOLD,
+) -> dict[str, Any]:
+    """Evaluate factual support of the marked answer using CrossEncoder NLI."""
+    question = str(mcq.get("question", ""))
+    options = mcq.get("options", [])
+    correct_index = int(mcq.get("correct_index", 0))
+    option_claims = mcq.get("option_claims")
+
+    claim = ""
+    if (
+        isinstance(option_claims, list)
+        and len(option_claims) == len(options)
+        and isinstance(option_claims[correct_index], str)
+    ):
+        claim = option_claims[correct_index]
+
+    return _evaluate_claim_with_nli(
+        question,
+        claim,
+        evidence,
+        entailment_threshold=entailment_threshold,
+        contradiction_threshold=contradiction_threshold,
+    )
 
 
 def detect_ambiguity(
     mcq: dict[str, Any],
     evidence: list[dict[str, Any]],
+    *,
+    document_index: dict[str, Any] | None = None,
+    marked_grounding: dict[str, Any] | None = None,
+    entailment_threshold: float = NLI_ENTAILMENT_THRESHOLD,
+    contradiction_threshold: float = NLI_CONTRADICTION_THRESHOLD,
+    top_k: int = 3,
 ) -> dict[str, Any]:
-    """Detect ambiguity or multiple potentially valid answers in an MCQ.
+    """Detect potentially supported distractors and multiple correct answers.
 
-    Args:
-        mcq: Validated MCQ dictionary.
-        evidence: Retrieved evidence passages from core.retrieval.
-
-    Returns:
-        Ambiguity analysis dictionary with detected flags and details.
+    Iterates over all four options while preserving original indices,
+    optionally retrieving independent per-option evidence when ``document_index``
+    is provided, and reusing ``marked_grounding`` for the designated answer.
     """
-    if not evidence:
-        return {
-            "is_ambiguous": False,
-            "ambiguous_options": [],
-            "correct_support_score": 0.0,
-            "flags": [],
-        }
-
-    question = str(mcq.get("question", ""))
-    options = mcq.get("options", [])
-    correct_index = int(mcq.get("correct_index", 0))
+    validate_mcq(mcq)
+    question = str(mcq["question"])
+    options: list[str] = mcq["options"]
+    correct_index: int = int(mcq["correct_index"])
     option_claims = mcq.get("option_claims")
 
-    def _claim_for(idx: int, opt: str) -> str:
-        if isinstance(option_claims, list) and len(option_claims) == len(options):
-            return str(option_claims[idx])
-        return f"{question} {opt}".strip()
+    per_option_results: list[dict[str, Any]] = []
+    partially_evaluated = False
+    review_reasons: list[str] = []
 
-    def _covered_stem_tokens(option_str: str) -> set[str]:
-        opt_toks = _content_tokens(option_str) or set(_tokenize(option_str))
-        stem_toks = _content_tokens(question)
-        covered: set[str] = set()
-        for ev in evidence:
-            for sent in _split_sentences(str(ev.get("text", ""))):
-                sent_toks = _content_tokens(sent) or set(_tokenize(sent))
-                if opt_toks & sent_toks:
-                    covered |= stem_toks & sent_toks
-        return covered
-
-    correct_answer = str(options[correct_index]) if options else ""
-    correct_claim = _claim_for(correct_index, correct_answer)
-    correct_covered = _covered_stem_tokens(correct_answer)
-    correct_support = max(
-        _score_option_against_evidence(question, correct_answer, correct_claim, ev)[
-            "support_score"
-        ]
-        for ev in evidence
-    )
-
-    ambiguous_options: list[dict[str, Any]] = []
     for idx, option in enumerate(options):
-        if idx == correct_index:
-            continue
-        opt_str = str(option)
-        opt_claim = _claim_for(idx, opt_str)
-        opt_scores = [
-            _score_option_against_evidence(question, opt_str, opt_claim, ev)
-            for ev in evidence
-        ]
-        best_opt = max(opt_scores, key=lambda m: m["support_score"])
-        dist_support = best_opt["support_score"]
-        dist_covered = _covered_stem_tokens(opt_str)
+        if idx == correct_index and marked_grounding is not None:
+            opt_eval = marked_grounding
+            opt_evidence = list(evidence)
+        else:
+            opt_evidence = list(evidence)
+            if isinstance(document_index, dict):
+                query = f"{question} {option}".strip()
+                try:
+                    retrieved = core_retrieval.retrieve_evidence(
+                        query, document_index, top_k=top_k
+                    )
+                    if retrieved is not None:
+                        opt_evidence = [
+                            _preserve_evidence_item(ev)
+                            for ev in retrieved
+                            if isinstance(ev, dict)
+                        ]
+                except NotImplementedError:
+                    pass
+                except Exception as exc:
+                    partially_evaluated = True
+                    review_reasons.append(
+                        f"Per-option retrieval failed for option index {idx} ({exc})."
+                    )
 
-        # If the correct answer's sentences cover stem predicates that this
-        # distractor's sentences never cover, it is not genuinely ambiguous.
-        if correct_covered - dist_covered:
-            continue
+            claim = ""
+            if (
+                isinstance(option_claims, list)
+                and len(option_claims) == len(options)
+                and isinstance(option_claims[idx], str)
+            ):
+                claim = option_claims[idx]
 
-        if not best_opt["contradiction"] and (
-            dist_support >= 0.55
-            or (
-                correct_support >= 0.35
-                and dist_support >= 0.35
-                and dist_support >= correct_support - 0.10
+            opt_eval = _evaluate_claim_with_nli(
+                question,
+                claim,
+                opt_evidence,
+                entailment_threshold=entailment_threshold,
+                contradiction_threshold=contradiction_threshold,
             )
+
+        if opt_eval["grounding_status"] == "needs_review" or (
+            "missing_option_claim" in opt_eval.get("flags", [])
+            or "nli_unavailable" in opt_eval.get("flags", [])
         ):
-            ambiguous_options.append(
-                {
-                    "index": idx,
-                    "option": opt_str,
-                    "support_score": round(dist_support, 4),
-                }
-            )
+            partially_evaluated = True
 
-    flags = ["multiple_supported_options"] if ambiguous_options else []
+        per_option_results.append(
+            {
+                "option_index": int(idx),
+                "option": str(option),
+                "is_marked_correct": idx == correct_index,
+                "grounding_status": str(opt_eval["grounding_status"]),
+                "retrieval_score": opt_eval.get("retrieval_score"),
+                "entailment_score": float(opt_eval.get("entailment_score", 0.0)),
+                "contradiction_score": float(opt_eval.get("contradiction_score", 0.0)),
+                "evidence": opt_evidence,
+                "evidence_predictions": opt_eval.get("evidence_predictions", []),
+                "review_reasons": list(opt_eval.get("review_reasons", [])),
+                "flags": list(opt_eval.get("flags", [])),
+            }
+        )
+
+    supported_indices = [
+        r["option_index"]
+        for r in per_option_results
+        if r["grounding_status"] == "supported"
+    ]
+    supported_distractors = [
+        r
+        for r in per_option_results
+        if not r["is_marked_correct"] and r["grounding_status"] == "supported"
+    ]
+
+    flags: list[str] = []
+    if supported_distractors:
+        flags.append("supported_distractor")
+    if len(supported_indices) >= 2 or supported_distractors:
+        flags.append("multiple_supported_options")
+        idx_list = ", ".join(str(r["option_index"]) for r in supported_distractors)
+        review_reasons.append(
+            f"Non-marked option(s) at index {idx_list} are factually supported by source evidence."
+        )
+    if partially_evaluated:
+        flags.append("ambiguity_not_fully_evaluated")
+        review_reasons.append(
+            "Ambiguity could not be fully evaluated for all options due to missing claims or uncertain NLI/retrieval."
+        )
+
     return {
-        "is_ambiguous": len(ambiguous_options) > 0,
-        "ambiguous_options": ambiguous_options,
-        "correct_support_score": round(correct_support, 4),
+        "is_ambiguous": bool(supported_distractors),
+        "multiple_correct_answers": len(supported_indices) >= 2,
+        "supported_option_indices": supported_indices,
+        "ambiguous_options": [
+            {
+                "option_index": r["option_index"],
+                "option": r["option"],
+                "entailment_score": r["entailment_score"],
+            }
+            for r in supported_distractors
+        ],
+        "per_option_results": per_option_results,
+        "partially_evaluated": partially_evaluated,
         "flags": flags,
+        "review_reasons": review_reasons,
     }
 
 

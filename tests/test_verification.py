@@ -304,3 +304,119 @@ def test_verify_mcq_real_retrieval_smoke() -> None:
     assert len(result["distractors"]) == 3
     assert result["grounding_status"] == "needs_review"
     json.dumps(result)
+
+
+def test_verify_mcq_integrates_nli_and_overrides_supported_distractor() -> None:
+    """Supported distractor ('String') triggers potentially_ambiguous while keeping correct_answer."""
+    from types import SimpleNamespace
+    import numpy as np
+
+    mcq = {
+        "question_id": "q_int_amb",
+        "question": "Which Python data type is immutable?",
+        "options": ["Tuple", "String", "List", "Dictionary"],
+        "correct_index": 0,
+        "option_claims": [
+            "Tuples are immutable.",
+            "Strings are immutable.",
+            "Lists are immutable.",
+            "Dictionaries are immutable.",
+        ],
+    }
+    ev = [
+        {
+            "chunk_id": "c_imm",
+            "page": 1,
+            "char_start": 0,
+            "char_end": 68,
+            "text": "Tuples and strings are immutable; lists and dictionaries are mutable.",
+            "similarity": 0.92,
+        }
+    ]
+    mock_index = {"pages": [{"page": 1, "text": ev[0]["text"]}], "chunks": ev, "embeddings": None}
+
+    def _predict(pairs: list[tuple[str, str]]) -> np.ndarray:
+        rows = []
+        for _, hyp in pairs:
+            if "Tuples" in hyp or "Strings" in hyp:
+                rows.append([-4.0, 4.5, -0.5])
+            else:
+                rows.append([5.0, -2.5, -2.5])
+        return np.array(rows, dtype=float)
+
+    fake_model = SimpleNamespace(
+        model=SimpleNamespace(
+            config=SimpleNamespace(
+                id2label={0: "contradiction", 1: "entailment", 2: "neutral"}
+            )
+        ),
+        predict=_predict,
+    )
+
+    with (
+        patch("core.retrieval.retrieve_evidence", return_value=ev),
+        patch("core.grounding.get_nli_model", return_value=fake_model),
+    ):
+        result = verify_mcq(mcq, mock_index)
+
+    assert result["correct_answer"] == "Tuple"
+    assert result["grounding_status"] == "supported"
+    assert result["needs_review"] is True
+    assert "supported_distractor" in result["flags"]
+    assert "multiple_supported_options" in result["flags"]
+    by_opt = {d["option"]: d for d in result["distractors"]}
+    assert by_opt["String"]["classification"] == "potentially_ambiguous"
+    assert "factually_supported" in by_opt["String"]["flags"]
+    assert any("option index: 1" in r for r in result["recommendations"])
+    json.dumps(result)
+
+
+def test_verify_mcq_contradicted_marked_answer_and_conflicting_evidence() -> None:
+    """Contradicted marked answer and conflicting evidence both trigger needs_review."""
+    from types import SimpleNamespace
+    import numpy as np
+
+    mcq = {
+        "question_id": "q_con",
+        "question": "Which Python data type is immutable?",
+        "options": ["List", "Tuple", "Dictionary", "Set"],
+        "correct_index": 0,
+        "option_claims": [
+            "Lists are immutable.",
+            "Tuples are immutable.",
+            "Dictionaries are immutable.",
+            "Sets are immutable.",
+        ],
+    }
+    ev_1 = {"chunk_id": "c1", "page": 1, "char_start": 0, "char_end": 20, "text": "Lists are mutable.", "similarity": 0.90}
+    ev_2 = {"chunk_id": "c2", "page": 2, "char_start": 0, "char_end": 22, "text": "Lists are immutable.", "similarity": 0.85}
+    mock_index = {"pages": [], "chunks": [ev_1, ev_2], "embeddings": None}
+
+    con_model = SimpleNamespace(
+        model=SimpleNamespace(config=SimpleNamespace(id2label={0: "contradiction", 1: "entailment", 2: "neutral"})),
+        predict=lambda pairs: np.array([[5.0, -2.5, -2.5] for _ in pairs], dtype=float),
+    )
+    with (
+        patch("core.retrieval.retrieve_evidence", return_value=[ev_1]),
+        patch("core.grounding.get_nli_model", return_value=con_model),
+    ):
+        con_res = verify_mcq(mcq, mock_index)
+    assert con_res["grounding_status"] == "contradicted"
+    assert con_res["needs_review"] is True
+    assert "contradicted_by_evidence" in con_res["flags"]
+
+    conflict_model = SimpleNamespace(
+        model=SimpleNamespace(config=SimpleNamespace(id2label={0: "contradiction", 1: "entailment", 2: "neutral"})),
+        predict=lambda pairs: np.array(
+            [[5.0, -2.5, -2.5], [-4.0, 4.5, -0.5]] if len(pairs) == 2 else [[5.0, -2.5, -2.5] for _ in pairs],
+            dtype=float,
+        ),
+    )
+    with (
+        patch("core.retrieval.retrieve_evidence", return_value=[ev_1, ev_2]),
+        patch("core.grounding.get_nli_model", return_value=conflict_model),
+    ):
+        conf_res = verify_mcq(mcq, mock_index)
+    assert conf_res["grounding_status"] == "needs_review"
+    assert conf_res["needs_review"] is True
+    assert "conflicting_evidence" in conf_res["flags"]

@@ -244,6 +244,7 @@ def analyze_distractors(
     *,
     length_threshold: float = LENGTH_PARITY_THRESHOLD,
     structural_threshold: float = STRUCTURAL_PARITY_THRESHOLD,
+    supported_option_indices: set[int] | list[int] | None = None,
 ) -> dict[str, Any]:
     """Evaluate all three distractors with weighted heuristic scoring and overrides.
 
@@ -304,6 +305,7 @@ def analyze_distractors(
         if flag not in overall_flags:
             overall_flags.append(flag)
 
+    supported_set = set(supported_option_indices or ())
     for idx, option in enumerate(options):
         if idx == correct_index:
             continue
@@ -329,9 +331,14 @@ def analyze_distractors(
         if raw_relevance < RELEVANCE_UNRELATED_THRESHOLD:
             option_flags.append("unrelated")
             _add_overall_flag("weak_distractor")
+        if idx in supported_set:
+            option_flags.append("factually_supported")
+            option_flags.append("human_review_required")
+            _add_overall_flag("ambiguous_distractor")
         if answer_sim > ANSWER_EQUIVALENCE_THRESHOLD:
             option_flags.append("potentially_equivalent")
-            option_flags.append("human_review_required")
+            if "human_review_required" not in option_flags:
+                option_flags.append("human_review_required")
             _add_overall_flag("ambiguous_distractor")
         if length_parity < length_threshold:
             option_flags.append("length_imbalance")
