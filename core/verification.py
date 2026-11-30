@@ -6,11 +6,10 @@ Branch: feature/verification-engine
 
 from typing import Any
 
-from core import retrieval as core_retrieval
 from core.distractor import analyze_distractors
-from core.grounding import detect_ambiguity, verify_grounding
+from core.grounding import baseline_grounding
 from core.recommendations import generate_recommendations
-from core.validation import validate_mcq
+from core.validation import detect_duplicate_options, validate_mcq
 
 
 def _merge_flags(*flag_lists: list[str]) -> list[str]:
@@ -27,85 +26,95 @@ def _merge_flags(*flag_lists: list[str]) -> list[str]:
 
 def verify_mcq(
     mcq: dict[str, Any],
-    document_index: dict[str, Any],
+    document_index: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Run the end-to-end verification pipeline for a single MCQ.
 
+    Pipeline:
+        1. Validate MCQ structure.
+        2. Retrieve evidence via ``baseline_grounding``.
+        3. Analyze all three distractors.
+        4. Calculate average distractor quality.
+        5. Collect warning flags.
+        6. Generate deduplicated recommendations.
+        7. Determine ``needs_review`` status.
+        8. Return JSON-serializable Shared Verification Result Contract dict.
+
     Args:
         mcq: MCQ dictionary matching the Shared MCQ Data Contract.
-        document_index: Document index built by core.retrieval.build_document_index().
+        document_index: Document index built by ``build_document_index()``, or None.
 
     Returns:
         Verification result dictionary matching the Shared Verification Result Contract.
     """
-    validation = validate_mcq(mcq)
     question_id = str(mcq.get("question_id", "")) if isinstance(mcq, dict) else ""
     question = str(mcq.get("question", "")) if isinstance(mcq, dict) else ""
 
-    if not validation["is_valid"]:
-        flags = list(validation["flags"])
+    try:
+        validate_mcq(mcq)
+    except ValueError as exc:
+        flags = ["invalid_mcq_schema"]
         return {
             "question_id": question_id,
             "question": question,
             "correct_answer": "",
-            "grounding_status": "unsupported",
-            "retrieval_score": 0.0,
+            "grounding_status": "needs_review",
+            "retrieval_score": None,
             "evidence": [],
             "distractors": [],
             "distractor_quality": 0.0,
             "flags": flags,
-            "recommendations": generate_recommendations(flags),
+            "recommendations": [str(exc)],
             "needs_review": True,
         }
 
-    options = mcq["options"]
-    correct_index = mcq["correct_index"]
+    options: list[str] = mcq["options"]
+    correct_index: int = int(mcq["correct_index"])
     correct_answer = str(options[correct_index])
 
-    option_claims = mcq.get("option_claims")
-    if isinstance(option_claims, list) and len(option_claims) == len(options):
-        retrieval_query = str(option_claims[correct_index])
-    else:
-        retrieval_query = f"{question} {correct_answer}".strip()
+    duplicate_warnings = detect_duplicate_options(mcq)
+    validation_flags = [
+        "duplicate" if w["flag"] == "duplicate_option" else w["flag"]
+        for w in duplicate_warnings
+    ]
 
-    evidence = core_retrieval.retrieve_evidence(
-        retrieval_query,
-        document_index,
-        top_k=3,
-    )
+    grounding_result = baseline_grounding(mcq, document_index, top_k=3)
+    evidence: list[dict[str, Any]] = grounding_result["evidence"]
 
-    grounding = verify_grounding(mcq, evidence)
-    ambiguity = detect_ambiguity(mcq, evidence)
-    distractor_analysis = analyze_distractors(mcq, evidence)
+    distractor_result = analyze_distractors(mcq, evidence)
+    distractors: list[dict[str, Any]] = distractor_result["distractors"]
+    distractor_quality = float(distractor_result["distractor_quality"])
 
+    per_distractor_flags = [
+        flag for d in distractors for flag in d.get("flags", [])
+    ]
     flags = _merge_flags(
-        validation["flags"],
-        grounding["flags"],
-        ambiguity["flags"],
-        distractor_analysis["flags"],
+        validation_flags,
+        grounding_result["flags"],
+        distractor_result["flags"],
+        per_distractor_flags,
     )
 
-    grounding_status = grounding["grounding_status"]
-    if ambiguity["is_ambiguous"] and grounding_status == "supported":
-        grounding_status = "needs_review"
-
-    needs_review = (
-        grounding_status != "supported"
-        or ambiguity["is_ambiguous"]
-        or bool(flags)
-        or distractor_analysis["distractor_quality"] < 50.0
+    recommendations = generate_recommendations(flags, distractors=distractors)
+    needs_review = bool(
+        grounding_result["needs_review"]
+        or distractor_result["needs_review"]
+        or flags
     )
+
+    raw_score = grounding_result["retrieval_score"]
+    retrieval_score = float(raw_score) if raw_score is not None else None
 
     return {
         "question_id": question_id,
         "question": question,
         "correct_answer": correct_answer,
-        "grounding_status": grounding_status,
-        "retrieval_score": grounding["retrieval_score"],
+        "grounding_status": str(grounding_result["grounding_status"]),
+        "retrieval_score": retrieval_score,
         "evidence": evidence,
-        "distractors": distractor_analysis["distractors"],
-        "distractor_quality": distractor_analysis["distractor_quality"],
+        "distractors": distractors,
+        "distractor_quality": distractor_quality,
         "flags": flags,
-        "recommendations": generate_recommendations(flags),
+        "recommendations": recommendations,
         "needs_review": needs_review,
     }

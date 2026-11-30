@@ -4,119 +4,188 @@ Owner: Member 3 (AI Verification Engineer)
 Branch: feature/verification-engine
 """
 
+import json
 from unittest.mock import patch
 
+import pytest
+
+from core import retrieval as core_retrieval
 from core.recommendations import generate_recommendations
-from core.validation import validate_mcq
+from core.validation import (
+    MAX_QUESTION_LENGTH,
+    detect_duplicate_options,
+    normalize_option,
+    validate_mcq,
+)
 from core.verification import verify_mcq
 
 
-def test_validate_mcq_accepts_valid_contract() -> None:
-    """Valid MCQ matching the shared contract passes with no errors or flags."""
+def test_validate_mcq_returns_none_for_valid_contract() -> None:
+    """Valid 4-option MCQ returns None without raising."""
     mcq = {
         "question_id": "q001",
         "question": "Which Python data type is immutable?",
         "options": ["List", "Tuple", "Dictionary", "Set"],
         "correct_index": 1,
     }
-    result = validate_mcq(mcq)
-    assert result["is_valid"] is True
-    assert result["errors"] == []
-    assert result["warnings"] == []
-    assert result["flags"] == []
+    assert validate_mcq(mcq) is None
 
 
-def test_validate_mcq_rejects_bool_and_out_of_bounds_correct_index() -> None:
-    """Boolean or out-of-bounds correct_index must fail validation."""
-    bool_mcq = {
+def test_validate_mcq_rejects_non_dict_and_missing_fields() -> None:
+    """Non-dict inputs and missing required keys raise ValueError."""
+    with pytest.raises(ValueError, match="dictionary"):
+        validate_mcq(["not", "a", "dict"])  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="Missing required"):
+        validate_mcq({"question_id": "q001", "question": "What?"})
+
+
+def test_validate_mcq_rejects_invalid_and_boolean_indices() -> None:
+    """Boolean or out-of-range correct_index values raise ValueError."""
+    base = {
         "question_id": "q002",
         "question": "Is Python dynamically typed?",
-        "options": ["Yes", "No"],
-        "correct_index": True,
+        "options": ["Yes", "No", "Sometimes", "Never"],
     }
-    bool_res = validate_mcq(bool_mcq)
-    assert bool_res["is_valid"] is False
-    assert "invalid_correct_index" in bool_res["flags"]
 
-    oob_mcq = {
-        "question_id": "q003",
-        "question": "Which is immutable?",
-        "options": ["List", "Tuple"],
-        "correct_index": 2,
-    }
-    oob_res = validate_mcq(oob_mcq)
-    assert oob_res["is_valid"] is False
-    assert "correct_index_out_of_bounds" in oob_res["flags"]
+    for bad_index in (True, False, -1, 4, "1", None):
+        mcq = {**base, "correct_index": bad_index}
+        with pytest.raises(ValueError, match="correct_index"):
+            validate_mcq(mcq)
 
 
-def test_validate_mcq_rejects_missing_fields_and_insufficient_options() -> None:
-    """Missing question_id, empty question, or <2 options fail validation."""
+def test_validate_mcq_rejects_blank_question_wrong_count_and_blank_options() -> None:
+    """Blank question, option count != 4, and blank options raise ValueError."""
+    with pytest.raises(ValueError, match="question"):
+        validate_mcq(
+            {
+                "question_id": "q003",
+                "question": "   ",
+                "options": ["A", "B", "C", "D"],
+                "correct_index": 0,
+            }
+        )
+
+    with pytest.raises(ValueError, match="exactly 4"):
+        validate_mcq(
+            {
+                "question_id": "q004",
+                "question": "Pick one:",
+                "options": ["A", "B", "C"],
+                "correct_index": 0,
+            }
+        )
+
+    with pytest.raises(ValueError, match="Option at index 2"):
+        validate_mcq(
+            {
+                "question_id": "q005",
+                "question": "Pick one:",
+                "options": ["A", "B", "   ", "D"],
+                "correct_index": 0,
+            }
+        )
+
+
+def test_validate_mcq_enforces_input_length_limits() -> None:
+    """Overly long question strings raise ValueError."""
     mcq = {
-        "question_id": " ",
-        "question": "",
-        "options": ["Only one"],
+        "question_id": "q006",
+        "question": "x" * (MAX_QUESTION_LENGTH + 1),
+        "options": ["A", "B", "C", "D"],
         "correct_index": 0,
     }
-    result = validate_mcq(mcq)
-    assert result["is_valid"] is False
-    assert "missing_question_id" in result["flags"]
-    assert "empty_question" in result["flags"]
-    assert "insufficient_options" in result["flags"]
+    with pytest.raises(ValueError, match="maximum length"):
+        validate_mcq(mcq)
 
 
-def test_validate_mcq_flags_duplicate_options_as_warning() -> None:
-    """Duplicate options are flagged as a warning so downstream checks can still run."""
-    mcq = {
-        "question_id": "q004",
-        "question": "Which Python data type is immutable?",
-        "options": ["List", "Tuple", " list ", "Set"],
-        "correct_index": 1,
-    }
-    result = validate_mcq(mcq)
-    assert result["is_valid"] is True
-    assert "duplicate_options" in result["flags"]
-    assert len(result["warnings"]) == 1
-
-
-def test_validate_mcq_validates_optional_option_claims() -> None:
-    """Optional option_claims must match options length and contain non-empty strings."""
+def test_validate_mcq_validates_option_claims_alignment_and_allows_empty() -> None:
+    """Aligned 4-item option_claims (including '' for unknown) pass; misaligned fail."""
     valid_mcq = {
-        "question_id": "q005",
+        "question_id": "q007",
         "question": "Which Python data type is immutable?",
-        "options": ["List", "Tuple"],
+        "options": ["List", "Tuple", "Dictionary", "Set"],
         "correct_index": 1,
         "option_claims": [
-            "A list is an immutable Python data type.",
-            "A tuple is an immutable Python data type.",
+            "A list is immutable.",
+            "A tuple is immutable.",
+            "",
+            "   ",
         ],
     }
-    assert validate_mcq(valid_mcq)["is_valid"] is True
+    assert validate_mcq(valid_mcq) is None
 
-    invalid_mcq = {
-        "question_id": "q006",
+    misaligned_mcq = {
+        "question_id": "q008",
         "question": "Which Python data type is immutable?",
-        "options": ["List", "Tuple"],
+        "options": ["List", "Tuple", "Dictionary", "Set"],
         "correct_index": 1,
-        "option_claims": ["Only one claim"],
+        "option_claims": ["Only one claim", "Only two claims"],
     }
-    invalid_res = validate_mcq(invalid_mcq)
-    assert invalid_res["is_valid"] is False
-    assert "invalid_option_claims" in invalid_res["flags"]
+    with pytest.raises(ValueError, match="option_claims"):
+        validate_mcq(misaligned_mcq)
 
 
-def test_generate_recommendations_maps_and_deduplicates_flags() -> None:
-    """Known flags produce deduplicated, human-readable recommendations."""
+def test_normalize_option_applies_nfkc_and_whitespace_preserving_case() -> None:
+    """Unicode NFKC and whitespace normalization preserve case."""
+    assert normalize_option("  Ｔｕｐｌｅ\u00a0  type  ") == "Tuple type"
+    assert normalize_option("True") != normalize_option("true")
+
+
+def test_detect_duplicate_options_catches_unicode_and_distractor_pair_duplicates() -> None:
+    """Duplicates between two incorrect options (including NFKC/whitespace) are warned."""
+    mcq = {
+        "question_id": "q009",
+        "question": "Which Python data type is immutable?",
+        "options": ["Tuple", "  Ｌｉｓｔ\u00a0 ", "Set", "List"],
+        "correct_index": 0,
+    }
+    assert validate_mcq(mcq) is None
+    warnings = detect_duplicate_options(mcq)
+    assert len(warnings) == 1
+    warning = warnings[0]
+    assert warning["flag"] == "duplicate_option"
+    assert warning["indices"] == (1, 3)
+    assert warning["options"] == ("  Ｌｉｓｔ\u00a0 ", "List")
+    assert warning["involves_correct"] is False
+
+
+def test_detect_duplicate_options_flags_case_sensitive_code_separately() -> None:
+    """Case-sensitive programming tokens are preserved and flagged as case_only_duplicate."""
+    mcq = {
+        "question_id": "q010",
+        "question": "Which Python literal represents boolean truth?",
+        "options": ["True", "true", "False", "None"],
+        "correct_index": 0,
+    }
+    assert validate_mcq(mcq) is None
+    warnings = detect_duplicate_options(mcq)
+    assert len(warnings) == 1
+    assert warnings[0]["flag"] == "case_only_duplicate"
+    assert warnings[0]["indices"] == (0, 1)
+    assert warnings[0]["options"] == ("True", "true")
+    assert warnings[0]["involves_correct"] is True
+
+
+def test_generate_recommendations_maps_deduplicates_and_includes_indices() -> None:
+    """Known flags produce deduplicated, actionable recommendations with option indices."""
+    distractors = [
+        {"option_index": 0, "flags": ["length_imbalance"]},
+        {"option_index": 3, "flags": ["unrelated"]},
+    ]
     recs = generate_recommendations(
-        ["weak_distractor", "weak_distractor", "contradicted_by_evidence"]
+        ["unrelated", "unrelated", "contradicted_by_evidence", "length_imbalance"],
+        distractors=distractors,
     )
-    assert len(recs) == 2
-    assert any("distractor" in r.lower() for r in recs)
+    assert len(recs) == 3
+    assert "option index: 3" in recs[0]
     assert any("contradict" in r.lower() for r in recs)
+    assert any("option index: 0" in r for r in recs)
     assert generate_recommendations([]) == []
 
 
-def test_verify_mcq_end_to_end_supported_contract() -> None:
-    """verify_mcq returns all Shared Verification Result Contract keys."""
+def test_verify_mcq_end_to_end_normal_mcq_and_json_serializable() -> None:
+    """verify_mcq returns all 11 agreed fields, 3 distractors, and valid JSON."""
     mcq = {
         "question_id": "q001",
         "question": "Which Python data type is immutable?",
@@ -133,7 +202,7 @@ def test_verify_mcq_end_to_end_supported_contract() -> None:
             "similarity": 0.89,
         }
     ]
-    mock_index = {"pages": [], "chunks": [], "embeddings": None}
+    mock_index = {"pages": [{"page": 1, "text": "..."}], "chunks": mock_evidence, "embeddings": None}
 
     with patch("core.retrieval.retrieve_evidence", return_value=mock_evidence):
         result = verify_mcq(mcq, mock_index)
@@ -151,17 +220,21 @@ def test_verify_mcq_end_to_end_supported_contract() -> None:
         "recommendations",
         "needs_review",
     }
-    assert expected_keys.issubset(result.keys())
+    assert set(result.keys()) == expected_keys
     assert result["question_id"] == "q001"
     assert result["correct_answer"] == "Tuple"
-    assert result["grounding_status"] == "supported"
+    assert result["grounding_status"] == "needs_review"
+    assert result["needs_review"] is True
     assert result["retrieval_score"] == 0.89
+    assert result["evidence"] == mock_evidence
     assert len(result["distractors"]) == 3
+    assert {d["option_index"] for d in result["distractors"]} == {0, 2, 3}
     assert 0.0 <= result["distractor_quality"] <= 100.0
+    json.dumps(result)
 
 
 def test_verify_mcq_handles_invalid_mcq_without_calling_retrieval() -> None:
-    """Invalid MCQ returns a contract-compliant failure without calling retrieval."""
+    """Malformed MCQ returns all 11 fields without calling retrieval."""
     invalid_mcq = {
         "question_id": "q_bad",
         "question": "",
@@ -172,7 +245,62 @@ def test_verify_mcq_handles_invalid_mcq_without_calling_retrieval() -> None:
         result = verify_mcq(invalid_mcq, {"pages": [], "chunks": [], "embeddings": None})
 
     mock_retrieve.assert_not_called()
-    assert result["grounding_status"] == "unsupported"
+    assert result["grounding_status"] == "needs_review"
+    assert result["retrieval_score"] is None
+    assert result["evidence"] == []
+    assert result["distractors"] == []
     assert result["needs_review"] is True
-    assert "empty_question" in result["flags"]
+    assert "invalid_mcq_schema" in result["flags"]
     assert len(result["recommendations"]) >= 1
+    json.dumps(result)
+
+
+def test_verify_mcq_handles_duplicate_options_empty_evidence_and_model_failure() -> None:
+    """Duplicate options, empty evidence, and retrieval failures are handled gracefully."""
+    dup_mcq = {
+        "question_id": "q_dup",
+        "question": "Which Python data type is immutable?",
+        "options": ["Tuple", "List", "Set", "  List  "],
+        "correct_index": 0,
+    }
+
+    with patch("core.retrieval.retrieve_evidence", return_value=[]):
+        empty_res = verify_mcq(dup_mcq, {"pages": [], "chunks": [], "embeddings": None})
+
+    assert empty_res["correct_answer"] == "Tuple"
+    assert empty_res["evidence"] == []
+    assert empty_res["retrieval_score"] is None
+    assert len(empty_res["distractors"]) == 3
+    assert "duplicate" in empty_res["flags"]
+    assert "no_evidence_found" in empty_res["flags"]
+    json.dumps(empty_res)
+
+    with patch("core.retrieval.retrieve_evidence", side_effect=RuntimeError("model crashed")):
+        fail_res = verify_mcq(dup_mcq, {"pages": [], "chunks": [], "embeddings": None})
+
+    assert fail_res["evidence"] == []
+    assert fail_res["retrieval_score"] is None
+    assert fail_res["needs_review"] is True
+    assert "retrieval_failed" in fail_res["flags"]
+    json.dumps(fail_res)
+
+
+def test_verify_mcq_real_retrieval_smoke() -> None:
+    """Smoke test with Member 2's real retrieval functions when available."""
+    mcq = {
+        "question_id": "q_smoke",
+        "question": "Which Python data type is immutable?",
+        "options": ["List", "Tuple", "Dictionary", "Elephant"],
+        "correct_index": 1,
+    }
+    try:
+        index = core_retrieval.build_document_index(
+            [{"page": 1, "text": "Tuples are immutable sequences in Python."}]
+        )
+    except NotImplementedError:
+        pytest.skip("Member 2 build_document_index/retrieve_evidence is not implemented yet.")
+
+    result = verify_mcq(mcq, index)
+    assert len(result["distractors"]) == 3
+    assert result["grounding_status"] == "needs_review"
+    json.dumps(result)
