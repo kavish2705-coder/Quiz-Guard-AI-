@@ -5,6 +5,7 @@ Branch: feature/verification-engine
 """
 
 from collections import Counter
+import math
 import re
 import statistics
 from typing import Any
@@ -20,12 +21,24 @@ RELEVANCE_UNRELATED_THRESHOLD = 0.25
 ANSWER_EQUIVALENCE_THRESHOLD = 0.92
 TARGET_ANSWER_SIMILARITY = 0.65
 
+# Finalized weighted scoring configuration (sum == 1.00)
+DISTRACTOR_WEIGHTS: dict[str, float] = {
+    "relevance": 0.30,
+    "similarity_quality": 0.30,
+    "length_parity": 0.15,
+    "structural_parity": 0.15,
+    "uniqueness": 0.10,
+}
+
 # Configurable parity thresholds and penalties (0-100 scale)
 LENGTH_PARITY_THRESHOLD = 50.0
 STRUCTURAL_PARITY_THRESHOLD = 70.0
 FORMAT_MISMATCH_PENALTY = 45.0
 PUNCTUATION_MISMATCH_PENALTY = 20.0
 CAPITALIZATION_MISMATCH_PENALTY = 15.0
+
+STRONG_SCORE_THRESHOLD = 75.0
+NEEDS_IMPROVEMENT_THRESHOLD = 50.0
 
 _NUMERIC_RE = re.compile(r"^[+-]?\d+(?:,\d{3})*(?:\.\d+)?%?$")
 _CODE_SYNTAX_RE = re.compile(
@@ -35,7 +48,7 @@ _CODE_SYNTAX_RE = re.compile(
 
 def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     """Clamp a floating-point value to [low, high]."""
-    return max(low, min(high, value))
+    return float(max(low, min(high, value)))
 
 
 def _encode_batch(texts: list[str]) -> tuple[np.ndarray, bool]:
@@ -64,11 +77,7 @@ def _word_count(text: str) -> int:
 
 
 def compute_length_parity(options: list[str]) -> list[float]:
-    """Compute 0-100 length parity scores for all options against the median.
-
-    Uses word counts by default, and falls back to character counts when every
-    option contains exactly one word.
-    """
+    """Compute 0-100 length parity scores for all options against the median."""
     word_counts = [_word_count(opt) for opt in options]
     if all(wc == 1 for wc in word_counts):
         lengths = [len(normalize_option(opt)) for opt in options]
@@ -152,8 +161,6 @@ def compute_structural_parity(
         if fmt != majority_format:
             score -= format_penalty
 
-        # Do not penalize legitimate programming syntax or numeric values for
-        # prose punctuation/capitalization conventions.
         if fmt not in ("code_like", "numeric"):
             if _has_terminal_punctuation(opt) != majority_punct:
                 score -= punctuation_penalty
@@ -166,6 +173,71 @@ def compute_structural_parity(
     return scores, formats
 
 
+def compute_weighted_distractor_score(component_scores: dict[str, float]) -> float:
+    """Compute the finalized weighted distractor quality score (0-100).
+
+    Validates that every required component is a finite numeric value in [0, 100].
+    """
+    if not isinstance(component_scores, dict):
+        raise ValueError("component_scores must be a dictionary.")
+
+    total = 0.0
+    for key, weight in DISTRACTOR_WEIGHTS.items():
+        if key not in component_scores:
+            raise ValueError(f"Missing component score: '{key}'.")
+        val = component_scores[key]
+        if isinstance(val, bool) or not isinstance(val, (int, float)):
+            raise ValueError(f"Component '{key}' must be numeric, got {type(val).__name__}.")
+        numeric = float(val)
+        if not math.isfinite(numeric) or numeric < 0.0 or numeric > 100.0:
+            raise ValueError(
+                f"Component '{key}' must be a finite score between 0 and 100, got {val}."
+            )
+        total += numeric * weight
+
+    return round(float(total), 2)
+
+
+def classify_distractor(score: float, flags: list[str] | None = None) -> str:
+    """Classify a distractor using critical overrides first, then score thresholds."""
+    flag_set = set(flags or [])
+    if "duplicate" in flag_set:
+        return "duplicate"
+    if "potentially_equivalent" in flag_set or "factually_supported" in flag_set:
+        return "potentially_ambiguous"
+    if score >= STRONG_SCORE_THRESHOLD:
+        return "strong"
+    if score >= NEEDS_IMPROVEMENT_THRESHOLD:
+        return "needs_improvement"
+    return "weak"
+
+
+def _build_distractor_recommendation(
+    option: str,
+    classification: str,
+    flags: list[str],
+) -> str:
+    """Generate a concise recommendation for a single distractor."""
+    if classification == "duplicate":
+        return f"Replace duplicate option {option!r} with a distinct plausible distractor."
+    if classification == "potentially_ambiguous":
+        return (
+            f"Human review required: {option!r} may be equivalent to the correct answer "
+            "or factually supported by the source material."
+        )
+    if "unrelated" in flags:
+        return f"Replace off-topic distractor {option!r} with a domain-relevant alternative."
+    if "length_imbalance" in flags:
+        return f"Adjust the length of {option!r} to match the other options."
+    if "structural_mismatch" in flags:
+        return f"Align the format and punctuation of {option!r} with the other options."
+    if "case_only_duplicate" in flags:
+        return f"Confirm whether case-only difference for {option!r} is intentional."
+    if classification == "needs_improvement":
+        return f"Refine {option!r} to improve domain relevance and parity with the answer."
+    return f"Distractor {option!r} is well-formed and plausible."
+
+
 def analyze_distractors(
     mcq: dict[str, Any],
     evidence: list[dict[str, Any]],
@@ -173,11 +245,7 @@ def analyze_distractors(
     length_threshold: float = LENGTH_PARITY_THRESHOLD,
     structural_threshold: float = STRUCTURAL_PARITY_THRESHOLD,
 ) -> dict[str, Any]:
-    """Evaluate semantic relevance, length/structural parity, and uniqueness of distractors.
-
-    Batch-encodes the question, marked correct answer, all four options, and
-    retrieved source context (when available) using Member 2's
-    ``core.embeddings.encode_text`` function.
+    """Evaluate all three distractors with weighted heuristic scoring and overrides.
 
     Args:
         mcq: Validated MCQ dictionary.
@@ -186,21 +254,20 @@ def analyze_distractors(
         structural_threshold: Configurable threshold below which structural mismatch is flagged.
 
     Returns:
-        Dictionary with per-distractor semantic, parity, and uniqueness scores,
-        raw cosine similarities, option indices, and warning flags.
+        Dictionary containing three distractor dictionaries, overall
+        ``distractor_quality``, ``used_member2_encoder``, ``needs_review``, and ``flags``.
     """
     validate_mcq(mcq)
 
     question = str(mcq["question"])
     options: list[str] = mcq["options"]
-    correct_index: int = mcq["correct_index"]
+    correct_index: int = int(mcq["correct_index"])
     correct_answer = options[correct_index]
 
     source_context = " ".join(
         str(ev.get("text", "")).strip() for ev in evidence if str(ev.get("text", "")).strip()
     ).strip()
 
-    # Batch-encode: [question, correct_answer, opt_0..opt_3, (optional source_context)]
     batch_texts = [
         normalize_option(question),
         normalize_option(correct_answer),
@@ -231,11 +298,11 @@ def analyze_distractors(
     context_idx = 6 if has_context else None
 
     distractor_results: list[dict[str, Any]] = []
-    flags: list[str] = []
+    overall_flags: list[str] = []
 
-    def _add_flag(flag: str) -> None:
-        if flag not in flags:
-            flags.append(flag)
+    def _add_overall_flag(flag: str) -> None:
+        if flag not in overall_flags:
+            overall_flags.append(flag)
 
     for idx, option in enumerate(options):
         if idx == correct_index:
@@ -255,68 +322,82 @@ def analyze_distractors(
         )
         relevance_score = round(100.0 * _clamp(raw_relevance, 0.0, 1.0), 2)
         sim_quality = _similarity_quality(answer_sim)
-        length_parity = length_scores[idx]
-        structural_parity = structural_scores[idx]
+        length_parity = float(length_scores[idx])
+        structural_parity = float(structural_scores[idx])
 
         option_flags: list[str] = []
         if raw_relevance < RELEVANCE_UNRELATED_THRESHOLD:
-            option_flags.append("potentially_unrelated")
-            _add_flag("weak_distractor")
+            option_flags.append("unrelated")
+            _add_overall_flag("weak_distractor")
         if answer_sim > ANSWER_EQUIVALENCE_THRESHOLD:
             option_flags.append("potentially_equivalent")
-            _add_flag("ambiguous_distractor")
+            option_flags.append("human_review_required")
+            _add_overall_flag("ambiguous_distractor")
         if length_parity < length_threshold:
             option_flags.append("length_imbalance")
-            _add_flag("option_parity_mismatch")
+            _add_overall_flag("option_parity_mismatch")
         if structural_parity < structural_threshold:
             option_flags.append("structural_mismatch")
-            _add_flag("structural_mismatch")
+            _add_overall_flag("structural_mismatch")
 
         if idx in exact_dup_indices:
             uniqueness_score = 0.0
-            option_flags.append("duplicate_option")
-            _add_flag("duplicate_options")
+            option_flags.append("duplicate")
+            _add_overall_flag("duplicate_options")
         elif idx in case_dup_indices:
             uniqueness_score = 50.0
             option_flags.append("case_only_duplicate")
-            _add_flag("case_only_duplicate")
+            _add_overall_flag("case_only_duplicate")
         elif answer_sim > ANSWER_EQUIVALENCE_THRESHOLD:
             uniqueness_score = 40.0
         else:
             uniqueness_score = 100.0
 
+        component_scores: dict[str, float] = {
+            "relevance": float(relevance_score),
+            "similarity_quality": float(sim_quality),
+            "length_parity": float(length_parity),
+            "structural_parity": float(structural_parity),
+            "uniqueness": float(uniqueness_score),
+        }
+
+        if "duplicate" in option_flags:
+            quality_score = 0.0
+        else:
+            quality_score = compute_weighted_distractor_score(component_scores)
+
+        classification = classify_distractor(quality_score, option_flags)
+        if classification == "weak":
+            _add_overall_flag("weak_distractor")
+
+        recommendation = _build_distractor_recommendation(
+            option, classification, option_flags
+        )
+
         distractor_results.append(
             {
-                "index": idx,
-                "option": option,
-                "format": option_formats[idx],
-                "question_similarity": round(question_sim, 4),
-                "context_similarity": round(context_sim, 4) if context_sim is not None else None,
-                "raw_relevance": round(raw_relevance, 4),
-                "answer_similarity": round(answer_sim, 4),
-                "relevance_score": relevance_score,
-                "similarity_quality": sim_quality,
-                "length_parity_score": length_parity,
-                "structural_parity_score": structural_parity,
-                "uniqueness_score": uniqueness_score,
+                "option_index": int(idx),
+                "option": str(option),
+                "quality_score": float(quality_score),
+                "classification": str(classification),
+                "component_scores": component_scores,
                 "flags": option_flags,
+                "recommendation": recommendation,
+                "raw_diagnostics": {
+                    "format": str(option_formats[idx]),
+                    "question_similarity": round(question_sim, 4),
+                    "context_similarity": round(context_sim, 4)
+                    if context_sim is not None
+                    else None,
+                    "raw_relevance": round(raw_relevance, 4),
+                    "answer_similarity": round(answer_sim, 4),
+                },
             }
         )
 
-    # Unweighted mean of component scores (weighted scoring deferred).
-    mean_component = (
+    overall_quality = (
         round(
-            sum(
-                (
-                    d["relevance_score"]
-                    + d["similarity_quality"]
-                    + d["length_parity_score"]
-                    + d["structural_parity_score"]
-                    + d["uniqueness_score"]
-                )
-                / 5.0
-                for d in distractor_results
-            )
+            sum(d["quality_score"] for d in distractor_results)
             / len(distractor_results),
             2,
         )
@@ -326,7 +407,14 @@ def analyze_distractors(
 
     return {
         "distractors": distractor_results,
-        "distractor_quality": mean_component,
-        "used_member2_encoder": used_member2_encoder,
-        "flags": flags,
+        "distractor_quality": float(overall_quality),
+        "used_member2_encoder": bool(used_member2_encoder),
+        "needs_review": bool(
+            overall_flags
+            or any(
+                d["classification"] in ("duplicate", "potentially_ambiguous", "weak")
+                for d in distractor_results
+            )
+        ),
+        "flags": overall_flags,
     }
