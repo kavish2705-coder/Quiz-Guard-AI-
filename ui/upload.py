@@ -6,143 +6,209 @@ Branch: feature/streamlit-ui
 
 from __future__ import annotations
 
+import html
+
 import streamlit as st
 
 from ui.components import (
     MAX_UPLOAD_MB,
+    ROYAL_BLUE,
+    SUCCESS_GREEN,
+    TEAL_ACCENT,
     navigate_to,
     process_pasted_source,
     process_pdf_source,
     render_active_source_banner,
+    render_kpi_card,
+    render_score_bar,
 )
 
 
 def render_upload() -> None:
     """Render the source document upload and pasted-text ingestion view."""
     st.header("Upload Educational Source")
-    st.write(
-        "Provide a text-based PDF chapter or paste study notes directly. "
-        "Only the active mode below is processed when you click **Process Source**."
+    st.caption(
+        "Supply a text-based PDF chapter (up to 10 MB) or paste study material directly. "
+        "Only the active tab/mode is processed when you submit."
     )
 
     render_active_source_banner()
 
-    mode = st.radio(
-        "Choose source input method",
-        options=["PDF Upload", "Pasted Text"],
-        horizontal=True,
-        key="upload_source_mode",
-    )
+    left_col, right_col = st.columns([1.1, 1.0], gap="large")
 
-    if mode == "PDF Upload":
-        uploaded_file = st.file_uploader(
-            f"Upload a text-based educational PDF (max {MAX_UPLOAD_MB} MB)",
-            type=["pdf"],
-            key="pdf_file_uploader",
-        )
-        if uploaded_file is not None:
-            size_kb = len(uploaded_file.getvalue()) / 1024
-            st.caption(f"Selected file: `{uploaded_file.name}` ({size_kb:.1f} KB)")
-
-        if st.button("Process Source", type="primary", key="process_pdf_btn"):
-            if uploaded_file is None:
-                st.error("Please select a PDF file before clicking Process Source.")
-            else:
-                try:
-                    with st.spinner("Extracting PDF pages and building passage index..."):
-                        new_index, summary = process_pdf_source(
-                            uploaded_file.name,
-                            uploaded_file.getvalue(),
-                        )
-                    st.session_state["document_index"] = new_index
-                    st.session_state["source_name"] = summary["document_name"]
-                    st.session_state["source_type"] = "pdf"
-                    st.session_state["source_summary"] = summary
-                    st.session_state["results"] = []
-                    st.session_state["latest_result"] = None
-                    st.session_state["batch_errors"] = []
-                    st.success(
-                        f"Processed **{summary['document_name']}** successfully. "
-                        "Prior verification results were cleared for the new source."
-                    )
-                except (ValueError, RuntimeError) as exc:
-                    st.error(f"PDF processing failed: {exc}")
-                    if st.session_state.get("document_index") is not None:
-                        st.info(
-                            f"Your previous active source (**{st.session_state.get('source_name')}**) "
-                            "was preserved."
-                        )
-    else:
-        source_label = st.text_input(
-            "Source title (optional)",
-            value="Pasted Educational Notes",
-            max_chars=120,
-            key="pasted_source_label",
-        )
-        pasted_text = st.text_area(
-            "Paste educational text",
-            height=220,
-            placeholder="Paste textbook paragraphs, lecture notes, or reference content here...",
-            key="pasted_source_text",
-        )
-
-        if st.button("Process Source", type="primary", key="process_text_btn"):
-            try:
-                with st.spinner("Chunking pasted text and building passage index..."):
-                    label = source_label.strip() or "Pasted Educational Notes"
-                    new_index, summary = process_pasted_source(pasted_text, label)
-                st.session_state["document_index"] = new_index
-                st.session_state["source_name"] = summary["document_name"]
-                st.session_state["source_type"] = "text"
-                st.session_state["source_summary"] = summary
-                st.session_state["results"] = []
-                st.session_state["latest_result"] = None
-                st.session_state["batch_errors"] = []
-                st.success(
-                    f"Processed **{summary['document_name']}** successfully. "
-                    "Prior verification results were cleared for the new source."
-                )
-            except (ValueError, RuntimeError) as exc:
-                st.error(f"Text processing failed: {exc}")
-                if st.session_state.get("document_index") is not None:
-                    st.info(
-                        f"Your previous active source (**{st.session_state.get('source_name')}**) "
-                        "was preserved."
-                    )
-
-    summary = st.session_state.get("source_summary")
-    if st.session_state.get("document_index") is not None and summary:
-        st.divider()
-        st.subheader("Active Source Summary")
-        if summary.get("is_mock"):
-            st.warning(
-                "Preview Adapter Active: Member 2's core embedding index (`core/retrieval.py`) "
-                "is not implemented yet, so passages are indexed locally without vector embeddings."
+    with left_col:
+        with st.container(border=True):
+            st.subheader("1. Select Source Input")
+            mode = st.radio(
+                "Source type",
+                options=["PDF Upload", "Pasted Text"],
+                horizontal=True,
+                key="upload_source_mode",
             )
 
-        m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Source Type", "PDF" if summary["source_type"] == "pdf" else "Pasted Text")
-        if summary["source_type"] == "pdf":
-            m2.metric("Total PDF Pages", summary.get("total_pages") or 0)
-            m3.metric("Readable Pages", summary.get("readable_pages") or 0)
-        else:
-            m2.metric("Source Sections", summary.get("readable_pages") or 0)
-            m3.metric("Input Size", f"{summary.get('file_size_bytes', 0) / 1024:.1f} KB")
-        m4.metric("Extracted Passages", summary.get("chunk_count") or 0)
-
-        with st.expander("Preview Extracted Passages (First 5)"):
-            chunks = st.session_state["document_index"].get("chunks", [])
-            if not chunks:
-                st.info("No passages available.")
-            else:
-                for chunk in chunks[:5]:
-                    locator = chunk.get("page")
-                    prefix = "Page" if summary["source_type"] == "pdf" else "Locator"
-                    st.markdown(
-                        f"**{chunk.get('chunk_id')}** ({prefix} `{locator}`, "
-                        f"span `{chunk.get('char_start')}:{chunk.get('char_end')}`)"
+            if mode == "PDF Upload":
+                uploaded_file = st.file_uploader(
+                    f"Choose a text-based PDF (max {MAX_UPLOAD_MB} MB)",
+                    type=["pdf"],
+                    key="pdf_file_uploader",
+                )
+                if uploaded_file is not None:
+                    size_mb = len(uploaded_file.getvalue()) / (1024 * 1024)
+                    render_score_bar(
+                        f"File Size: {uploaded_file.name}",
+                        min(size_mb, float(MAX_UPLOAD_MB)),
+                        color=ROYAL_BLUE if size_mb <= MAX_UPLOAD_MB else "#DC2626",
+                        max_val=float(MAX_UPLOAD_MB),
                     )
-                    st.text(chunk.get("text", ""))
+                    st.caption(f"{size_mb:.2f} MB / {MAX_UPLOAD_MB}.00 MB limit")
 
-        if st.button("Proceed to MCQ Workspace", key="upload_next_btn"):
-            navigate_to("MCQ Workspace")
+                if st.button(
+                    "Process Source",
+                    type="primary",
+                    use_container_width=True,
+                    key="process_pdf_btn",
+                ):
+                    if uploaded_file is None:
+                        st.error("Please select a PDF file before clicking Process Source.")
+                    else:
+                        try:
+                            with st.spinner("Extracting PDF pages and building passage index..."):
+                                new_index, summary = process_pdf_source(
+                                    uploaded_file.name,
+                                    uploaded_file.getvalue(),
+                                )
+                            st.session_state["document_index"] = new_index
+                            st.session_state["source_name"] = summary["document_name"]
+                            st.session_state["source_type"] = "pdf"
+                            st.session_state["source_summary"] = summary
+                            st.session_state["results"] = []
+                            st.session_state["latest_result"] = None
+                            st.session_state["batch_errors"] = []
+                            st.success(
+                                f"Processed **{summary['document_name']}**. "
+                                "Prior verification results were cleared for this new source."
+                            )
+                        except (ValueError, RuntimeError) as exc:
+                            st.error(f"PDF processing failed: {exc}")
+                            if st.session_state.get("document_index") is not None:
+                                st.info(
+                                    f"Your previous active source (**{st.session_state.get('source_name')}**) "
+                                    "remains intact."
+                                )
+            else:
+                source_label = st.text_input(
+                    "Source title (optional)",
+                    value="Pasted Educational Notes",
+                    max_chars=120,
+                    key="pasted_source_label",
+                )
+                pasted_text = st.text_area(
+                    "Paste educational text",
+                    height=220,
+                    placeholder="Paste textbook paragraphs, definitions, or lecture notes here...",
+                    key="pasted_source_text",
+                )
+                word_count = len((pasted_text or "").split())
+                st.caption(f"Current word count: **{word_count}** words")
+
+                if st.button(
+                    "Process Source",
+                    type="primary",
+                    use_container_width=True,
+                    key="process_text_btn",
+                ):
+                    try:
+                        with st.spinner("Chunking pasted text and building passage index..."):
+                            label = source_label.strip() or "Pasted Educational Notes"
+                            new_index, summary = process_pasted_source(pasted_text, label)
+                        st.session_state["document_index"] = new_index
+                        st.session_state["source_name"] = summary["document_name"]
+                        st.session_state["source_type"] = "text"
+                        st.session_state["source_summary"] = summary
+                        st.session_state["results"] = []
+                        st.session_state["latest_result"] = None
+                        st.session_state["batch_errors"] = []
+                        st.success(
+                            f"Processed **{summary['document_name']}**. "
+                            "Prior verification results were cleared for this new source."
+                        )
+                    except (ValueError, RuntimeError) as exc:
+                        st.error(f"Text processing failed: {exc}")
+                        if st.session_state.get("document_index") is not None:
+                            st.info(
+                                f"Your previous active source (**{st.session_state.get('source_name')}**) "
+                                "remains intact."
+                            )
+
+    with right_col:
+        summary = st.session_state.get("source_summary")
+        if st.session_state.get("document_index") is None or not summary:
+            st.markdown(
+                """
+                <div class="qg-card" style="text-align:center;padding:2.2rem 1.5rem;">
+                    <div style="font-size:1.1rem;font-weight:700;color:#0F172A;margin-bottom:0.4rem;">
+                        No Source Indexed Yet
+                    </div>
+                    <p style="font-size:0.9rem;color:#64748B;margin:0;">
+                        Upload a readable PDF or paste study notes on the left to inspect
+                        extracted pages, character-offset passages, and proceed to MCQ verification.
+                    </p>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        else:
+            st.subheader("2. Indexed Source Overview")
+            if summary.get("is_mock"):
+                st.warning(
+                    "Preview Adapter Active: Member 2's embedding index (`core/retrieval.py`) "
+                    "is pending, so passages are chunked locally without vector embeddings."
+                )
+
+            k1, k2 = st.columns(2)
+            with k1:
+                if summary["source_type"] == "pdf":
+                    render_kpi_card(
+                        "Readable / Total Pages",
+                        f"{summary.get('readable_pages', 0)} / {summary.get('total_pages', 0)}",
+                        "Physical PDF pages",
+                        ROYAL_BLUE,
+                    )
+                else:
+                    render_kpi_card(
+                        "Text Sections",
+                        str(summary.get("readable_pages", 0)),
+                        "Synthetic section locators",
+                        TEAL_ACCENT,
+                    )
+            with k2:
+                render_kpi_card(
+                    "Indexed Passages",
+                    str(summary.get("chunk_count", 0)),
+                    "Ready for evidence retrieval",
+                    SUCCESS_GREEN,
+                )
+
+            st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
+
+            if st.button(
+                "Continue to MCQ Workspace →",
+                type="primary",
+                use_container_width=True,
+                key="upload_next_btn",
+            ):
+                navigate_to("MCQ Workspace")
+
+            with st.expander("Inspect Extracted Passages (First 5)", expanded=True):
+                chunks = st.session_state["document_index"].get("chunks", [])
+                if not chunks:
+                    st.info("No passages available.")
+                else:
+                    for chunk in chunks[:5]:
+                        locator = chunk.get("page")
+                        prefix = "Page" if summary["source_type"] == "pdf" else "Locator"
+                        st.markdown(
+                            f"**{html.escape(str(chunk.get('chunk_id')))}** · "
+                            f"{prefix} `{locator}` · span `{chunk.get('char_start')}:{chunk.get('char_end')}`"
+                        )
+                        st.text(chunk.get("text", ""))

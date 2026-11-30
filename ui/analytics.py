@@ -13,9 +13,15 @@ import pandas as pd
 import streamlit as st
 
 from ui.components import (
+    ERROR_RED,
+    ROYAL_BLUE,
+    SUCCESS_GREEN,
+    TEAL_ACCENT,
+    WARNING_AMBER,
     format_grounding_status,
     navigate_to,
     render_active_source_banner,
+    render_kpi_card,
     sanitize_csv_cell,
 )
 
@@ -34,15 +40,26 @@ def _to_json_safe(value: Any) -> Any:
 def render_analytics() -> None:
     """Render quiz-level analytics metrics, charts, and CSV/JSON exports."""
     st.header("Quiz Analytics & Report Exports")
+    st.caption("Session-wide quality breakdown and exportable audit reports (no embedding matrices exported).")
     render_active_source_banner()
 
     results = st.session_state.get("results", [])
     if not results:
-        st.info(
-            "No verification results yet. Verify one or more MCQs in **MCQ Workspace** "
-            "to populate analytics and export reports."
+        st.markdown(
+            """
+            <div class="qg-card" style="text-align:center;padding:2.2rem 1.5rem;">
+                <div style="font-size:1.1rem;font-weight:700;color:#0F172A;margin-bottom:0.4rem;">
+                    No Analytics Available Yet
+                </div>
+                <p style="font-size:0.9rem;color:#64748B;margin:0;">
+                    Verify one or more MCQs in <strong>MCQ Workspace</strong> to unlock
+                    distribution charts and CSV/JSON exports.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-        if st.button("Go to MCQ Workspace", key="analytics_empty_nav_btn"):
+        if st.button("Go to MCQ Workspace →", type="primary", key="analytics_empty_nav_btn"):
             navigate_to("MCQ Workspace")
         return
 
@@ -77,96 +94,115 @@ def render_analytics() -> None:
         else "N/A"
     )
 
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Total MCQs Processed", total_mcqs)
-    c2.metric("Supported Questions", supported_count)
-    c3.metric("Contradicted Questions", contradicted_count)
-    c4.metric("Needs Review", review_count)
+    r1_c1, r1_c2, r1_c3 = st.columns(3, gap="medium")
+    with r1_c1:
+        render_kpi_card("Total MCQs Verified", str(total_mcqs), "Current session", ROYAL_BLUE)
+    with r1_c2:
+        render_kpi_card("Supported", str(supported_count), "Strong factual backing", SUCCESS_GREEN)
+    with r1_c3:
+        render_kpi_card("Contradicted", str(contradicted_count), "Conflicts with source", ERROR_RED)
 
-    c5, c6, c7 = st.columns(3)
-    c5.metric("Weak Distractors", weak_distractors)
-    c6.metric("Duplicate Options", duplicate_options)
-    c7.metric("Mean Distractor Quality (Heuristic)", mean_quality)
+    st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
 
-    st.caption(
-        "Note: Mean Distractor Quality is an experimental heuristic score (0–100), "
-        "not an accuracy estimate. Questions needing review may overlap with supported questions."
-    )
+    r2_c1, r2_c2, r2_c3 = st.columns(3, gap="medium")
+    with r2_c1:
+        render_kpi_card("Needs Review", str(review_count), "May overlap with supported", WARNING_AMBER)
+    with r2_c2:
+        render_kpi_card(
+            "Weak / Duplicate Options",
+            f"{weak_distractors} weak · {duplicate_options} dup",
+            "Flagged distractors",
+            ERROR_RED,
+        )
+    with r2_c3:
+        render_kpi_card(
+            "Mean Heuristic Quality",
+            mean_quality,
+            "0–100 scale (not accuracy)",
+            TEAL_ACCENT,
+        )
 
     st.divider()
 
-    chart_col1, chart_col2 = st.columns(2)
+    chart_col1, chart_col2 = st.columns(2, gap="large")
     with chart_col1:
-        st.subheader("Factual Grounding Distribution")
-        status_series = pd.Series(
-            [format_grounding_status(r.get("grounding_status", ""))[0] for r in results]
-        ).value_counts()
-        st.bar_chart(status_series)
+        with st.container(border=True):
+            st.subheader("Factual Grounding Distribution")
+            status_series = pd.Series(
+                [format_grounding_status(r.get("grounding_status", ""))[0] for r in results]
+            ).value_counts()
+            st.bar_chart(status_series, color=ROYAL_BLUE)
 
     with chart_col2:
-        st.subheader("Distractor Classification Distribution")
-        distractor_classes = [
-            str(d.get("classification", "unknown")).replace("_", " ").title()
-            for r in results
-            for d in (r.get("distractors") or [])
-        ]
-        if distractor_classes:
-            st.bar_chart(pd.Series(distractor_classes).value_counts())
-        else:
-            st.info("No distractor classifications recorded yet.")
+        with st.container(border=True):
+            st.subheader("Distractor Classification Distribution")
+            distractor_classes = [
+                str(d.get("classification", "unknown")).replace("_", " ").title()
+                for r in results
+                for d in (r.get("distractors") or [])
+            ]
+            if distractor_classes:
+                st.bar_chart(pd.Series(distractor_classes).value_counts(), color=TEAL_ACCENT)
+            else:
+                st.info("No distractor classifications recorded yet.")
 
-    st.subheader("Verification Summary Table")
-    summary_rows = []
-    for r in results:
-        summary_rows.append(
-            {
-                "question_id": r.get("question_id", ""),
-                "question": r.get("question", ""),
-                "correct_answer": r.get("correct_answer", ""),
-                "grounding_status": r.get("grounding_status", ""),
-                "retrieval_score": r.get("retrieval_score"),
-                "distractor_quality": r.get("distractor_quality"),
-                "needs_review": bool(r.get("needs_review")),
-                "flags": "; ".join(str(f) for f in (r.get("flags") or [])),
-            }
-        )
+    st.subheader("Audit Summary Table")
+    summary_rows = [
+        {
+            "question_id": r.get("question_id", ""),
+            "question": r.get("question", ""),
+            "correct_answer": r.get("correct_answer", ""),
+            "grounding_status": r.get("grounding_status", ""),
+            "retrieval_score": r.get("retrieval_score"),
+            "distractor_quality": r.get("distractor_quality"),
+            "needs_review": bool(r.get("needs_review")),
+            "flags": "; ".join(str(f) for f in (r.get("flags") or [])),
+        }
+        for r in results
+    ]
     summary_df = pd.DataFrame(summary_rows)
     st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
     st.divider()
-    st.subheader("Export Verification Reports")
-
-    json_payload = json.dumps(
-        {
-            "source_name": st.session_state.get("source_name"),
-            "source_type": st.session_state.get("source_type"),
-            "results": _to_json_safe(results),
-        },
-        ensure_ascii=False,
-        indent=2,
-    )
-
-    safe_csv_df = summary_df.copy()
-    for col in safe_csv_df.columns:
-        safe_csv_df[col] = safe_csv_df[col].map(sanitize_csv_cell)
-    csv_payload = safe_csv_df.to_csv(index=False).encode("utf-8")
-
-    exp_col1, exp_col2 = st.columns(2)
-    with exp_col1:
-        st.download_button(
-            "Download Full JSON Report",
-            data=json_payload,
-            file_name="quizguard-report.json",
-            mime="application/json",
-            use_container_width=True,
-            key="download_json_btn",
+    with st.container(border=True):
+        st.subheader("Export Verification Reports")
+        st.caption(
+            "JSON preserves nested evidence and distractor details; CSV provides a flattened "
+            "summary table with spreadsheet formula escaping."
         )
-    with exp_col2:
-        st.download_button(
-            "Download Summary CSV Report",
-            data=csv_payload,
-            file_name="quizguard-summary.csv",
-            mime="text/csv",
-            use_container_width=True,
-            key="download_csv_btn",
+
+        json_payload = json.dumps(
+            {
+                "source_name": st.session_state.get("source_name"),
+                "source_type": st.session_state.get("source_type"),
+                "results": _to_json_safe(results),
+            },
+            ensure_ascii=False,
+            indent=2,
         )
+
+        safe_csv_df = summary_df.copy()
+        for col in safe_csv_df.columns:
+            safe_csv_df[col] = safe_csv_df[col].map(sanitize_csv_cell)
+        csv_payload = safe_csv_df.to_csv(index=False).encode("utf-8")
+
+        exp_col1, exp_col2 = st.columns(2)
+        with exp_col1:
+            st.download_button(
+                "Download Full JSON Report",
+                data=json_payload,
+                file_name="quizguard-report.json",
+                mime="application/json",
+                type="primary",
+                use_container_width=True,
+                key="download_json_btn",
+            )
+        with exp_col2:
+            st.download_button(
+                "Download Summary CSV Report",
+                data=csv_payload,
+                file_name="quizguard-summary.csv",
+                mime="text/csv",
+                use_container_width=True,
+                key="download_csv_btn",
+            )

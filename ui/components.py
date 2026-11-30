@@ -1,4 +1,4 @@
-"""Reusable UI components, session lifecycle, and backend adapters for QuizGuard AI.
+"""Reusable UI components, design system, session lifecycle, and adapters.
 
 Owner: Member 1 (Streamlit Application Engineer)
 Branch: feature/streamlit-ui
@@ -26,22 +26,319 @@ PAGES = [
     "About",
 ]
 
-GROUNDING_LABELS: dict[str, tuple[str, str]] = {
-    "supported": ("Supported", "#16A34A"),
-    "contradicted": ("Contradicted", "#DC2626"),
-    "insufficient_evidence": ("Insufficient Evidence", "#D97706"),
-    "needs_review": ("Needs Human Review", "#D97706"),
-    "strong evidence candidate": ("Strong Evidence Candidate", "#14B8A6"),
-    "weak evidence candidate": ("Weak Evidence Candidate", "#D97706"),
+# Design tokens aligned with QuizGuard AI PRD & Presentation Deck
+NAVY_DARK = "#0B1324"
+NAVY_MID = "#0F172A"
+ROYAL_BLUE = "#2563EB"
+TEAL_ACCENT = "#14B8A6"
+BG_SLATE = "#F8FAFC"
+BORDER_SLATE = "#E2E8F0"
+SUCCESS_GREEN = "#16A34A"
+WARNING_AMBER = "#D97706"
+ERROR_RED = "#DC2626"
+
+GROUNDING_LABELS: dict[str, tuple[str, str, str]] = {
+    "supported": ("Supported", SUCCESS_GREEN, "#DCFCE7"),
+    "contradicted": ("Contradicted", ERROR_RED, "#FEE2E2"),
+    "insufficient_evidence": ("Insufficient Evidence", WARNING_AMBER, "#FEF3C7"),
+    "needs_review": ("Needs Human Review", WARNING_AMBER, "#FEF3C7"),
+    "strong evidence candidate": ("Strong Evidence Candidate", TEAL_ACCENT, "#CCFBF1"),
+    "weak evidence candidate": ("Weak Evidence Candidate", WARNING_AMBER, "#FEF3C7"),
 }
 
-DISTRACTOR_LABELS: dict[str, tuple[str, str]] = {
-    "strong": ("Strong", "#16A34A"),
-    "acceptable": ("Acceptable", "#14B8A6"),
-    "weak": ("Weak", "#DC2626"),
-    "duplicate": ("Duplicate", "#DC2626"),
-    "potentially ambiguous": ("Potentially Ambiguous", "#D97706"),
+DISTRACTOR_LABELS: dict[str, tuple[str, str, str]] = {
+    "strong": ("Strong", SUCCESS_GREEN, "#DCFCE7"),
+    "acceptable": ("Acceptable", TEAL_ACCENT, "#CCFBF1"),
+    "weak": ("Weak", ERROR_RED, "#FEE2E2"),
+    "duplicate": ("Duplicate", ERROR_RED, "#FEE2E2"),
+    "potentially ambiguous": ("Potentially Ambiguous", WARNING_AMBER, "#FEF3C7"),
 }
+
+
+def inject_custom_css() -> None:
+    """Inject cohesive high-fidelity styling aligned with the QuizGuard AI deck."""
+    st.markdown(
+        f"""
+        <style>
+        /* Global canvas & typography */
+        .stApp {{
+            background-color: {BG_SLATE};
+            color: {NAVY_MID};
+        }}
+        .block-container {{
+            padding-top: 1.5rem;
+            padding-bottom: 3rem;
+            max-width: 1220px;
+        }}
+        /* Top Royal Blue brand accent stripe */
+        header[data-testid="stHeader"] {{
+            background: rgba(248, 250, 252, 0.85);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid {BORDER_SLATE};
+        }}
+        /* Dark Midnight Navy Sidebar (Slide 1 palette) */
+        section[data-testid="stSidebar"] {{
+            background: linear-gradient(180deg, {NAVY_DARK} 0%, #111C35 100%);
+            border-right: 3px solid {TEAL_ACCENT};
+        }}
+        section[data-testid="stSidebar"] * {{
+            color: #E2E8F0;
+        }}
+        section[data-testid="stSidebar"] .stRadio > div {{
+            gap: 0.35rem;
+        }}
+        section[data-testid="stSidebar"] .stRadio label {{
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 0.45rem 0.75rem;
+            transition: all 0.15s ease;
+        }}
+        section[data-testid="stSidebar"] .stRadio label:hover {{
+            background: rgba(20, 184, 166, 0.14);
+            border-color: rgba(20, 184, 166, 0.45);
+        }}
+        /* Sidebar Brand Box */
+        .qg-sidebar-brand {{
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 4px solid {TEAL_ACCENT};
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 0.75rem;
+        }}
+        .qg-sidebar-title {{
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            color: #FFFFFF !important;
+            margin: 0;
+        }}
+        .qg-sidebar-sub {{
+            font-size: 0.8rem;
+            color: {TEAL_ACCENT} !important;
+            font-weight: 600;
+            margin-top: 0.2rem;
+        }}
+        .qg-sidebar-stat {{
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 0.75rem 0.85rem;
+            margin-top: 0.35rem;
+            font-size: 0.85rem;
+        }}
+        /* Hero Banner (Slide 1) */
+        .qg-hero {{
+            background: linear-gradient(135deg, {NAVY_DARK} 0%, #13203B 100%);
+            border-left: 8px solid {TEAL_ACCENT};
+            border-radius: 16px;
+            padding: 2.2rem 2.4rem;
+            color: #FFFFFF;
+            box-shadow: 0 12px 28px rgba(11, 19, 36, 0.14);
+            margin-bottom: 1.25rem;
+        }}
+        .qg-hero-eyebrow {{
+            display: inline-block;
+            background: rgba(20, 184, 166, 0.16);
+            color: #5EEAD4;
+            border: 1px solid rgba(20, 184, 166, 0.4);
+            border-radius: 999px;
+            padding: 0.22rem 0.75rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            margin-bottom: 0.85rem;
+        }}
+        .qg-hero h1 {{
+            font-size: 2.45rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin: 0 0 0.35rem 0;
+            color: #FFFFFF;
+        }}
+        .qg-hero-subtitle {{
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: {TEAL_ACCENT};
+            margin: 0 0 0.55rem 0;
+        }}
+        .qg-hero-tagline {{
+            font-size: 1rem;
+            color: #CBD5E1;
+            margin: 0;
+        }}
+        /* Workflow Stepper */
+        .qg-stepper {{
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.6rem;
+            margin-bottom: 1.25rem;
+        }}
+        .qg-step {{
+            background: #FFFFFF;
+            border: 1px solid {BORDER_SLATE};
+            border-radius: 12px;
+            padding: 0.6rem 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #64748B;
+        }}
+        .qg-step-active {{
+            border-color: {ROYAL_BLUE};
+            background: #EFF6FF;
+            color: #1D4ED8;
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1);
+        }}
+        .qg-step-done {{
+            border-color: #BBF7D0;
+            background: #F0FDF4;
+            color: #15803D;
+        }}
+        .qg-step-num {{
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: #E2E8F0;
+            color: #334155;
+            flex-shrink: 0;
+        }}
+        .qg-step-active .qg-step-num {{
+            background: {ROYAL_BLUE};
+            color: #FFFFFF;
+        }}
+        .qg-step-done .qg-step-num {{
+            background: {SUCCESS_GREEN};
+            color: #FFFFFF;
+        }}
+        /* Elevated Card & KPI Card */
+        .qg-card {{
+            background: #FFFFFF;
+            border: 1px solid {BORDER_SLATE};
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            margin-bottom: 0.9rem;
+        }}
+        .qg-kpi {{
+            background: #FFFFFF;
+            border: 1px solid {BORDER_SLATE};
+            border-top: 4px solid {ROYAL_BLUE};
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            height: 100%;
+        }}
+        .qg-kpi-label {{
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #64748B;
+            margin-bottom: 0.25rem;
+        }}
+        .qg-kpi-val {{
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: {NAVY_MID};
+            line-height: 1.15;
+        }}
+        .qg-kpi-sub {{
+            font-size: 0.78rem;
+            color: #64748B;
+            margin-top: 0.28rem;
+        }}
+        /* Worked Example Option Pills (Slide 2) */
+        .qg-opt {{
+            border-radius: 10px;
+            padding: 0.65rem 0.9rem;
+            margin-bottom: 0.45rem;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }}
+        .qg-opt-neutral {{
+            background: #E2E8F0;
+            color: #1E293B;
+        }}
+        .qg-opt-correct {{
+            background: #DCFCE7;
+            color: #166534;
+            border: 1px solid #86EFAC;
+        }}
+        .qg-opt-weak {{
+            background: #FEE2E2;
+            color: #991B1B;
+            border: 1px solid #FCA5A5;
+        }}
+        /* Progress Bar */
+        .qg-bar-wrap {{
+            margin-bottom: 0.55rem;
+        }}
+        .qg-bar-head {{
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 0.2rem;
+        }}
+        .qg-bar-track {{
+            width: 100%;
+            height: 8px;
+            background: #E2E8F0;
+            border-radius: 999px;
+            overflow: hidden;
+        }}
+        .qg-bar-fill {{
+            height: 100%;
+            border-radius: 999px;
+        }}
+        /* Pipeline Step Chips */
+        .qg-pipe-box {{
+            border-radius: 12px;
+            padding: 1rem 1.1rem;
+            color: #FFFFFF;
+            height: 100%;
+        }}
+        .qg-callout-banner {{
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            border-left: 5px solid {ROYAL_BLUE};
+            border-radius: 10px;
+            padding: 0.8rem 1rem;
+            color: #1E3A8A;
+            font-weight: 600;
+            font-size: 0.92rem;
+            margin-top: 0.5rem;
+        }}
+        /* Primary Buttons */
+        .stButton > button[kind="primary"],
+        .stFormSubmitButton > button[kind="primary"] {{
+            background-color: {ROYAL_BLUE};
+            border-color: {ROYAL_BLUE};
+            border-radius: 10px;
+            font-weight: 600;
+        }}
+        .stButton > button[kind="secondary"] {{
+            border-radius: 10px;
+            font-weight: 600;
+        }}
+        @media (max-width: 768px) {{
+            .qg-stepper {{
+                grid-template-columns: repeat(2, 1fr);
+            }}
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def init_session_state() -> None:
@@ -69,35 +366,145 @@ def navigate_to(page_name: str) -> None:
         st.rerun()
 
 
-def render_status_badge(label: str, color: str, prefix: str = "") -> None:
-    """Render an accessible text-and-color pill badge."""
-    safe_text = html.escape(f"{prefix}{label}".strip())
+def render_workflow_stepper(current_page: str) -> None:
+    """Render a 4-stage live progress bar reflecting session completion."""
+    has_source = st.session_state.get("document_index") is not None
+    has_results = len(st.session_state.get("results", [])) > 0
+
+    steps = [
+        ("1", "Upload Source", has_source, current_page == "Upload Source"),
+        ("2", "Verify MCQs", has_results, current_page == "MCQ Workspace"),
+        ("3", "Inspect Report", has_results, current_page == "Verification Results"),
+        ("4", "Analytics & Export", False, current_page == "Analytics"),
+    ]
+
+    html_parts = ['<div class="qg-stepper">']
+    for num, label, is_done, is_active in steps:
+        cls = "qg-step"
+        marker = num
+        if is_active:
+            cls += " qg-step-active"
+        elif is_done:
+            cls += " qg-step-done"
+            marker = "✓"
+        html_parts.append(
+            f'<div class="{cls}">'
+            f'<span class="qg-step-num">{marker}</span>'
+            f"<span>{html.escape(label)}</span>"
+            f"</div>"
+        )
+    html_parts.append("</div>")
+    st.markdown("".join(html_parts), unsafe_allow_html=True)
+
+
+def render_kpi_card(
+    label: str,
+    value: str,
+    subtitle: str = "",
+    accent: str = ROYAL_BLUE,
+) -> None:
+    """Render a crisp KPI metric card with escaped content."""
+    sub_html = f'<div class="qg-kpi-sub">{html.escape(subtitle)}</div>' if subtitle else ""
     st.markdown(
-        (
-            f'<span style="display:inline-block;padding:0.2rem 0.65rem;'
-            f"border-radius:999px;font-size:0.85rem;font-weight:600;"
-            f"color:#FFFFFF;background-color:{color};\">"
-            f"{safe_text}</span>"
-        ),
+        f"""
+        <div class="qg-kpi" style="border-top-color:{accent};">
+            <div class="qg-kpi-label">{html.escape(label)}</div>
+            <div class="qg-kpi-val">{html.escape(value)}</div>
+            {sub_html}
+        </div>
+        """,
         unsafe_allow_html=True,
     )
+
+
+def render_score_bar(
+    label: str,
+    score: float,
+    color: str = ROYAL_BLUE,
+    max_val: float = 100.0,
+) -> None:
+    """Render a horizontal score bar normalized to max_val."""
+    pct = max(0.0, min(100.0, (float(score) / max_val) * 100.0 if max_val else 0.0))
+    display_val = f"{score:.1f}/{max_val:.0f}" if max_val == 100.0 else f"{score:.2f}"
+    st.markdown(
+        f"""
+        <div class="qg-bar-wrap">
+            <div class="qg-bar-head">
+                <span>{html.escape(label)}</span>
+                <span>{html.escape(display_val)}</span>
+            </div>
+            <div class="qg-bar-track">
+                <div class="qg-bar-fill" style="width:{pct:.1f}%;background:{color};"></div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_status_badge(
+    label: str,
+    color: str,
+    bg_color: str | None = None,
+    prefix: str = "",
+) -> None:
+    """Render an accessible text-and-color pill badge."""
+    safe_text = html.escape(f"{prefix}{label}".strip())
+    if bg_color:
+        style = (
+            f"display:inline-block;padding:0.25rem 0.75rem;border-radius:999px;"
+            f"font-size:0.84rem;font-weight:700;color:{color};"
+            f"background-color:{bg_color};border:1px solid {color}40;"
+        )
+    else:
+        style = (
+            f"display:inline-block;padding:0.25rem 0.75rem;border-radius:999px;"
+            f"font-size:0.84rem;font-weight:700;color:#FFFFFF;background-color:{color};"
+        )
+    st.markdown(f'<span style="{style}">{safe_text}</span>', unsafe_allow_html=True)
 
 
 def format_grounding_status(status: str) -> tuple[str, str]:
     """Map raw grounding status strings to display label and theme color."""
     normalized = str(status or "needs_review").strip().lower()
+    entry = GROUNDING_LABELS.get(normalized)
+    if entry:
+        return entry[0], entry[1]
+    return str(status or "Needs Human Review").replace("_", " ").title(), WARNING_AMBER
+
+
+def format_grounding_badge(status: str) -> tuple[str, str, str]:
+    """Return (label, text_color, background_tint) for grounding status."""
+    normalized = str(status or "needs_review").strip().lower()
     return GROUNDING_LABELS.get(
         normalized,
-        (str(status or "Needs Human Review").replace("_", " ").title(), "#D97706"),
+        (
+            str(status or "Needs Human Review").replace("_", " ").title(),
+            WARNING_AMBER,
+            "#FEF3C7",
+        ),
     )
 
 
 def format_distractor_class(classification: str) -> tuple[str, str]:
     """Map raw distractor classification strings to display label and theme color."""
     normalized = str(classification or "weak").strip().lower()
+    entry = DISTRACTOR_LABELS.get(normalized)
+    if entry:
+        return entry[0], entry[1]
+    return str(classification or "Unknown").replace("_", " ").title(), WARNING_AMBER
+
+
+def format_distractor_badge(classification: str) -> tuple[str, str, str]:
+    """Return (label, text_color, background_tint) for distractor classification."""
+    normalized = str(classification or "weak").strip().lower()
     return DISTRACTOR_LABELS.get(
         normalized,
-        (str(classification or "Unknown").replace("_", " ").title(), "#D97706"),
+        (
+            str(classification or "Needs Review").replace("_", " ").title(),
+            WARNING_AMBER,
+            "#FEF3C7",
+        ),
     )
 
 
@@ -112,11 +519,21 @@ def render_active_source_banner() -> None:
         return
 
     source_type_label = "PDF" if summary.get("source_type") == "pdf" else "Pasted Text"
-    mode_tag = " | Preview Adapter" if summary.get("is_mock") else ""
-    st.info(
-        f"Active source: **{summary.get('document_name', 'Untitled')}** "
-        f"({source_type_label} | {summary.get('readable_pages', 0)} readable "
-        f"sections/pages | {summary.get('chunk_count', 0)} passages{mode_tag})"
+    mode_tag = "Preview Adapter" if summary.get("is_mock") else "Live Vector Engine"
+    safe_name = html.escape(str(summary.get("document_name", "Untitled")))
+    st.markdown(
+        f"""
+        <div class="qg-card" style="border-left:5px solid {TEAL_ACCENT};padding:0.75rem 1rem;">
+            <span style="font-size:0.76rem;font-weight:700;text-transform:uppercase;color:{TEAL_ACCENT};letter-spacing:0.04em;">
+                Active Source · {html.escape(source_type_label)} · {html.escape(mode_tag)}
+            </span><br/>
+            <span style="font-size:1.02rem;font-weight:700;color:{NAVY_MID};">{safe_name}</span>
+            <span style="font-size:0.88rem;color:#475569;margin-left:0.65rem;">
+                {summary.get('readable_pages', 0)} readable sections/pages · {summary.get('chunk_count', 0)} indexed passages
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
 
@@ -127,7 +544,11 @@ def sanitize_csv_cell(value: Any) -> Any:
     return value
 
 
-def _build_preview_chunks(pages: list[dict[str, Any]], size: int = 120, overlap: int = 30) -> list[dict[str, Any]]:
+def _build_preview_chunks(
+    pages: list[dict[str, Any]],
+    size: int = 120,
+    overlap: int = 30,
+) -> list[dict[str, Any]]:
     """Create word-window chunks with exact character offsets for UI preview."""
     chunks: list[dict[str, Any]] = []
     step = max(1, size - overlap)
@@ -155,11 +576,7 @@ def _build_preview_chunks(pages: list[dict[str, Any]], size: int = 120, overlap:
 
 
 def process_pdf_source(file_name: str, pdf_bytes: bytes) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Validate and process a PDF via Member 2's core modules with preview fallback.
-
-    Returns:
-        Tuple of (document_index, source_summary).
-    """
+    """Validate and process a PDF via Member 2's core modules with preview fallback."""
     if not file_name.lower().endswith(".pdf"):
         raise ValueError("Only .pdf files are supported for PDF upload.")
     if not pdf_bytes:
@@ -230,12 +647,11 @@ def process_pdf_source(file_name: str, pdf_bytes: bytes) -> tuple[dict[str, Any]
     return index, summary
 
 
-def process_pasted_source(raw_text: str, source_label: str = "Pasted Educational Text") -> tuple[dict[str, Any], dict[str, Any]]:
-    """Validate and process pasted text via Member 2's modules with preview fallback.
-
-    Returns:
-        Tuple of (document_index, source_summary).
-    """
+def process_pasted_source(
+    raw_text: str,
+    source_label: str = "Pasted Educational Text",
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Validate and process pasted text via Member 2's modules with preview fallback."""
     cleaned = (raw_text or "").strip()
     if not cleaned:
         raise ValueError("Please paste non-empty educational text before processing.")
@@ -326,7 +742,6 @@ def run_mcq_verification(mcq: dict[str, Any], document_index: dict[str, Any]) ->
     except NotImplementedError:
         pass
 
-    # Preview fallback when Member 3's core.verification is still a stub.
     question = mcq["question"].strip()
     options = [str(opt).strip() for opt in mcq["options"]]
     correct_index = mcq["correct_index"]
