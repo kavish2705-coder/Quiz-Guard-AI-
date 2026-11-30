@@ -40,7 +40,9 @@ def _to_json_safe(value: Any) -> Any:
 def render_analytics() -> None:
     """Render quiz-level analytics metrics, charts, and CSV/JSON exports."""
     st.header("Quiz Analytics & Report Exports")
-    st.caption("Session-wide quality breakdown and exportable audit reports (no embedding matrices exported).")
+    st.caption(
+        "Aggregate session verification results and export audit-ready JSON or CSV reports."
+    )
     render_active_source_banner()
 
     results = st.session_state.get("results", [])
@@ -49,11 +51,11 @@ def render_analytics() -> None:
             """
             <div class="qg-card" style="text-align:center;padding:2.2rem 1.5rem;">
                 <div style="font-size:1.1rem;font-weight:700;color:#0F172A;margin-bottom:0.4rem;">
-                    No Analytics Available Yet
+                    No Analytics Data Yet
                 </div>
                 <p style="font-size:0.9rem;color:#64748B;margin:0;">
-                    Verify one or more MCQs in <strong>MCQ Workspace</strong> to unlock
-                    distribution charts and CSV/JSON exports.
+                    Verify one or more MCQs in <strong>MCQ Workspace</strong> to populate
+                    quiz-wide metrics, distributions, and downloadable reports.
                 </p>
             </div>
             """,
@@ -94,31 +96,36 @@ def render_analytics() -> None:
         else "N/A"
     )
 
-    r1_c1, r1_c2, r1_c3 = st.columns(3, gap="medium")
-    with r1_c1:
-        render_kpi_card("Total MCQs Verified", str(total_mcqs), "Current session", ROYAL_BLUE)
-    with r1_c2:
-        render_kpi_card("Supported", str(supported_count), "Strong factual backing", SUCCESS_GREEN)
-    with r1_c3:
+    k1, k2, k3 = st.columns(3, gap="medium")
+    with k1:
+        render_kpi_card("Total Verified MCQs", str(total_mcqs), "Current active source", ROYAL_BLUE)
+    with k2:
+        render_kpi_card("Supported", str(supported_count), "Backed by retrieved passage", SUCCESS_GREEN)
+    with k3:
         render_kpi_card("Contradicted", str(contradicted_count), "Conflicts with source", ERROR_RED)
 
     st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
 
-    r2_c1, r2_c2, r2_c3 = st.columns(3, gap="medium")
-    with r2_c1:
-        render_kpi_card("Needs Review", str(review_count), "May overlap with supported", WARNING_AMBER)
-    with r2_c2:
+    k4, k5, k6 = st.columns(3, gap="medium")
+    with k4:
+        render_kpi_card(
+            "Needs Review",
+            str(review_count),
+            "May overlap with supported MCQs",
+            WARNING_AMBER,
+        )
+    with k5:
         render_kpi_card(
             "Weak / Duplicate Options",
-            f"{weak_distractors} weak · {duplicate_options} dup",
-            "Flagged distractors",
+            f"{weak_distractors} / {duplicate_options}",
+            "Weak distractors / Duplicates",
             ERROR_RED,
         )
-    with r2_c3:
+    with k6:
         render_kpi_card(
             "Mean Heuristic Quality",
             mean_quality,
-            "0–100 scale (not accuracy)",
+            "0–100 heuristic (not accuracy)",
             TEAL_ACCENT,
         )
 
@@ -146,20 +153,21 @@ def render_analytics() -> None:
             else:
                 st.info("No distractor classifications recorded yet.")
 
-    st.subheader("Audit Summary Table")
-    summary_rows = [
-        {
-            "question_id": r.get("question_id", ""),
-            "question": r.get("question", ""),
-            "correct_answer": r.get("correct_answer", ""),
-            "grounding_status": r.get("grounding_status", ""),
-            "retrieval_score": r.get("retrieval_score"),
-            "distractor_quality": r.get("distractor_quality"),
-            "needs_review": bool(r.get("needs_review")),
-            "flags": "; ".join(str(f) for f in (r.get("flags") or [])),
-        }
-        for r in results
-    ]
+    st.subheader("Verification Audit Table")
+    summary_rows = []
+    for r in results:
+        summary_rows.append(
+            {
+                "question_id": r.get("question_id", ""),
+                "question": r.get("question", ""),
+                "correct_answer": r.get("correct_answer", ""),
+                "grounding_status": r.get("grounding_status", ""),
+                "retrieval_score": r.get("retrieval_score"),
+                "distractor_quality": r.get("distractor_quality"),
+                "needs_review": bool(r.get("needs_review")),
+                "flags": "; ".join(str(f) for f in (r.get("flags") or [])),
+            }
+        )
     summary_df = pd.DataFrame(summary_rows)
     st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
@@ -167,8 +175,8 @@ def render_analytics() -> None:
     with st.container(border=True):
         st.subheader("Export Verification Reports")
         st.caption(
-            "JSON preserves nested evidence and distractor details; CSV provides a flattened "
-            "summary table with spreadsheet formula escaping."
+            "JSON preserves nested evidence & distractor scores (without NumPy embeddings). "
+            "CSV provides a spreadsheet-safe flat summary."
         )
 
         json_payload = json.dumps(
