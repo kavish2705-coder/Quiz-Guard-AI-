@@ -1,0 +1,24 @@
+[
+  {
+    "question_id": "q001",
+    "question": "Which Python data type is immutable?",
+    "options": [
+      "List",
+      "Tuple",
+      "Dictionary",
+      "Elephant"
+    ],
+    "correct_index": 1
+  },
+  {
+    "question_id": "q002",
+    "question": "Which protocol is primarily used to serve web pages over an encrypted connection?",
+    "options": [
+      "HTTP",
+      "FTP",
+      "HTTPS",
+      "SMTP"
+    ],
+    "correct_index": 2
+  }
+]
