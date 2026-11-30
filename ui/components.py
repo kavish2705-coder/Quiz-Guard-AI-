@@ -359,10 +359,9 @@ def init_session_state() -> None:
 
 
 def navigate_to(page_name: str) -> None:
-    """Update the active navigation page and trigger a clean rerun."""
+    """Queue a page navigation target and trigger a clean rerun."""
     if page_name in PAGES:
-        st.session_state["current_page"] = page_name
-        st.session_state["nav_radio"] = page_name
+        st.session_state["pending_nav"] = page_name
         st.rerun()
 
 

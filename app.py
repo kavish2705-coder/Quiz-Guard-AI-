@@ -51,7 +51,11 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    if "nav_radio" not in st.session_state:
+    pending_page = st.session_state.pop("pending_nav", None)
+    if pending_page in PAGES:
+        st.session_state["current_page"] = pending_page
+        st.session_state["nav_radio"] = pending_page
+    elif "nav_radio" not in st.session_state:
         st.session_state["nav_radio"] = st.session_state["current_page"]
 
     selected_page = st.radio(
