@@ -1,4 +1,4 @@
-"""Unit tests for distractor plausibility scoring in core.distractor.
+"""Unit tests for semantic distractor scoring in core.distractor.
 
 Owner: Member 3 (AI Verification Engineer)
 Branch: feature/verification-engine
@@ -7,12 +7,14 @@ Branch: feature/verification-engine
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 
+from core import embeddings as core_embeddings
 from core.distractor import analyze_distractors
 
 
-def test_analyze_distractors_scores_off_topic_option_lower() -> None:
-    """Off-topic distractor ('Elephant') scores lower than domain-relevant options."""
+def test_analyze_distractors_example_related_and_unrelated_options() -> None:
+    """Related distractors score well; unrelated ('Elephant') is flagged and clipped."""
     mcq = {
         "question_id": "q001",
         "question": "Which Python data type is immutable?",
@@ -30,94 +32,86 @@ def test_analyze_distractors_scores_off_topic_option_lower() -> None:
         }
     ]
 
-    # Mock Member 2's encode_text to return deterministic semantic vectors:
-    # [context, Tuple(ans), List, Tuple, Dictionary, Elephant]
+    # Batch order: [question, correct_answer(Tuple), List, Tuple, Dictionary, Elephant, source_context]
     mock_vectors = np.array(
         [
-            [1.0, 0.0, 0.0],  # context
-            [0.95, 0.30, 0.0],  # correct answer: Tuple
-            [0.90, 0.35, 0.0],  # List (domain-relevant)
-            [0.95, 0.30, 0.0],  # Tuple (skipped in loop)
-            [0.88, 0.32, 0.0],  # Dictionary (domain-relevant)
-            [0.05, 0.05, 1.0],  # Elephant (off-topic)
+            [1.0, 0.0, 0.0],     # question
+            [0.65, 0.76, 0.0],   # correct_answer: Tuple
+            [0.60, 0.40, 0.69],  # List: ~0.60 to q, ~0.69 to Tuple (near 0.65 target)
+            [0.65, 0.76, 0.0],   # Tuple (skipped)
+            [0.58, 0.38, 0.72],  # Dictionary: ~0.58 to q, ~0.67 to Tuple
+            [-0.20, 0.0, 0.98],  # Elephant: negative similarity to question & context
+            [0.98, 0.20, 0.0],   # source_context
         ]
     )
 
-    with patch("core.embeddings.encode_text", return_value=mock_vectors):
+    with patch("core.embeddings.encode_text", return_value=mock_vectors) as mock_encode:
         result = analyze_distractors(mcq, evidence)
 
-    assert 0.0 <= result["distractor_quality"] <= 100.0
+    assert mock_encode.call_count == 1
+    assert len(mock_encode.call_args[0][0]) == 7
+    assert result["used_member2_encoder"] is True
+    assert len(result["distractors"]) == 3
+
     by_opt = {d["option"]: d for d in result["distractors"]}
-    assert by_opt["Elephant"]["quality_score"] < by_opt["List"]["quality_score"]
-    assert by_opt["Elephant"]["label"] == "weak"
+    assert by_opt["List"]["index"] == 0
+    assert by_opt["List"]["similarity_quality"] > 90.0
+    assert by_opt["List"]["flags"] == []
+
+    assert by_opt["Dictionary"]["index"] == 2
+    assert by_opt["Dictionary"]["similarity_quality"] > 90.0
+    assert by_opt["Dictionary"]["flags"] == []
+
+    # Negative raw relevance must be clipped to 0.0 and flagged as potentially_unrelated
+    assert by_opt["Elephant"]["index"] == 3
+    assert by_opt["Elephant"]["raw_relevance"] < 0.25
+    assert by_opt["Elephant"]["relevance_score"] == 0.0
+    assert "potentially_unrelated" in by_opt["Elephant"]["flags"]
     assert "weak_distractor" in result["flags"]
 
 
-def test_analyze_distractors_flags_duplicate_options() -> None:
-    """Duplicate options receive 0.0 quality score and duplicate_options flag."""
+def test_analyze_distractors_flags_synonymous_answer_above_threshold() -> None:
+    """Distractor with answer similarity > 0.92 is flagged as potentially_equivalent."""
     mcq = {
         "question_id": "q002",
-        "question": "Which protocol is encrypted?",
-        "options": ["HTTP", "HTTPS", " http ", "FTP"],
-        "correct_index": 1,
-    }
-    evidence = [
-        {
-            "chunk_id": "chunk_002",
-            "page": 1,
-            "char_start": 0,
-            "char_end": 48,
-            "text": "HTTPS encrypts HTTP traffic over TLS connections.",
-            "similarity": 0.85,
-        }
-    ]
-    result = analyze_distractors(mcq, evidence)
-    assert "duplicate_options" in result["flags"]
-    dup_entries = [d for d in result["distractors"] if d["label"] == "duplicate"]
-    assert len(dup_entries) == 1
-    assert dup_entries[0]["quality_score"] == 0.0
-
-
-def test_analyze_distractors_flags_length_parity_mismatch() -> None:
-    """Extreme length mismatch between correct answer and distractor is flagged."""
-    mcq = {
-        "question_id": "q003",
-        "question": "What does HTTPS provide?",
-        "options": [
-            "Encrypted communication over TLS",
-            "Speed",
-            "Encrypted data transfer with certificate-based server authentication and integrity",
-            "Caching",
-        ],
-        "correct_index": 2,
-    }
-    result = analyze_distractors(mcq, [])
-    assert "option_parity_mismatch" in result["flags"]
-    assert 0.0 <= result["distractor_quality"] <= 100.0
-
-
-def test_analyze_distractors_flags_too_similar_to_answer() -> None:
-    """A distractor nearly identical to the correct answer is flagged as ambiguous."""
-    mcq = {
-        "question_id": "q004",
         "question": "Which Python data type is immutable?",
         "options": ["Tuple", "Immutable Tuple", "List", "Dictionary"],
         "correct_index": 0,
     }
-    # [context, Tuple(ans), Tuple, Immutable Tuple, List, Dictionary]
+    # Batch order: [question, Tuple(ans), Tuple, Immutable Tuple, List, Dictionary]
     mock_vectors = np.array(
         [
-            [1.0, 0.0, 0.0],
-            [0.95, 0.30, 0.0],  # correct answer: Tuple
-            [0.95, 0.30, 0.0],  # Tuple (skipped)
-            [0.94, 0.31, 0.0],  # Immutable Tuple (cosine sim > 0.99 to Tuple)
-            [0.60, 0.80, 0.0],  # List
-            [0.55, 0.82, 0.0],  # Dictionary
+            [0.80, 0.60, 0.0],
+            [0.70, 0.71, 0.0],   # correct_answer: Tuple
+            [0.70, 0.71, 0.0],   # Tuple (skipped)
+            [0.72, 0.69, 0.0],   # Immutable Tuple (> 0.99 cosine sim to Tuple)
+            [0.60, 0.30, 0.74],  # List
+            [0.58, 0.28, 0.77],  # Dictionary
         ]
     )
+
     with patch("core.embeddings.encode_text", return_value=mock_vectors):
         result = analyze_distractors(mcq, [])
 
-    assert "ambiguous_distractor" in result["flags"]
     by_opt = {d["option"]: d for d in result["distractors"]}
-    assert "too_similar_to_answer" in by_opt["Immutable Tuple"]["flags"]
+    assert by_opt["Immutable Tuple"]["answer_similarity"] > 0.92
+    assert "potentially_equivalent" in by_opt["Immutable Tuple"]["flags"]
+    assert "ambiguous_distractor" in result["flags"]
+
+
+def test_analyze_distractors_real_embeddings_smoke() -> None:
+    """Smoke test using Member 2's real encode_text when implemented."""
+    mcq = {
+        "question_id": "q_smoke",
+        "question": "Which Python data type is immutable?",
+        "options": ["List", "Tuple", "Dictionary", "Elephant"],
+        "correct_index": 1,
+    }
+    try:
+        core_embeddings.encode_text(["smoke check"])
+    except NotImplementedError:
+        pytest.skip("Member 2 encode_text is not implemented yet.")
+
+    result = analyze_distractors(mcq, [])
+    assert result["used_member2_encoder"] is True
+    assert len(result["distractors"]) == 3
