@@ -1,1 +1,797 @@
-[]
+[
+  {
+    "question_id": "bm_001",
+    "topic": "Python fundamentals",
+    "split": "tuning",
+    "category": "supported",
+    "source_passage": "Python was created by Guido van Rossum and first released in 1991.",
+    "question": "Who created the Python programming language?",
+    "options": ["Guido van Rossum", "James Gosling", "Dennis Ritchie", "Bjarne Stroustrup"],
+    "correct_index": 0,
+    "option_claims": [
+      "Guido van Rossum created the Python programming language.",
+      "James Gosling created the Python programming language.",
+      "Dennis Ritchie created the Python programming language.",
+      "Bjarne Stroustrup created the Python programming language."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_002",
+    "topic": "Python fundamentals",
+    "split": "tuning",
+    "category": "supported",
+    "source_passage": "In Python, single-line comments begin with the hash symbol (#).",
+    "question": "Which symbol starts a single-line comment in Python?",
+    "options": ["//", "#", "/*", "--"],
+    "correct_index": 1,
+    "option_claims": [
+      "The // symbol starts a single-line comment in Python.",
+      "The # symbol starts a single-line comment in Python.",
+      "The /* symbol starts a single-line comment in Python.",
+      "The -- symbol starts a single-line comment in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_003",
+    "topic": "Data types",
+    "split": "tuning",
+    "category": "supported",
+    "source_passage": "A tuple is an ordered, immutable sequence of elements in Python.",
+    "question": "Which Python data type is an immutable sequence?",
+    "options": ["List", "Tuple", "Dictionary", "Set"],
+    "correct_index": 1,
+    "option_claims": [
+      "A list is an immutable sequence in Python.",
+      "A tuple is an immutable sequence in Python.",
+      "A dictionary is an immutable sequence in Python.",
+      "A set is an immutable sequence in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_004",
+    "topic": "Data types",
+    "split": "tuning",
+    "category": "supported",
+    "source_passage": "Dictionaries in Python store data as key-value pairs where keys must be unique and immutable.",
+    "question": "How does a Python dictionary store data?",
+    "options": ["As key-value pairs", "As indexed nodes", "As sorted stacks", "As binary trees"],
+    "correct_index": 0,
+    "option_claims": [
+      "A Python dictionary stores data as key-value pairs.",
+      "A Python dictionary stores data as indexed nodes.",
+      "A Python dictionary stores data as sorted stacks.",
+      "A Python dictionary stores data as binary trees."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_005",
+    "topic": "Strings",
+    "split": "held_out",
+    "category": "supported",
+    "source_passage": "The built-in len() function returns the number of characters in a Python string.",
+    "question": "Which built-in function returns the length of a string in Python?",
+    "options": ["size()", "count()", "len()", "length()"],
+    "correct_index": 2,
+    "option_claims": [
+      "The size() function returns the length of a string in Python.",
+      "The count() function returns the length of a string in Python.",
+      "The len() function returns the length of a string in Python.",
+      "The length() function returns the length of a string in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_006",
+    "topic": "Strings",
+    "split": "held_out",
+    "category": "supported",
+    "source_passage": "In Python, negative string indexing starts from -1, which refers to the last character.",
+    "question": "Which index accesses the last character of a non-empty Python string?",
+    "options": ["0", "1", "-1", "-2"],
+    "correct_index": 2,
+    "option_claims": [
+      "Index 0 accesses the last character of a Python string.",
+      "Index 1 accesses the last character of a Python string.",
+      "Index -1 accesses the last character of a Python string.",
+      "Index -2 accesses the last character of a Python string."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_007",
+    "topic": "Flow of control",
+    "split": "held_out",
+    "category": "supported",
+    "source_passage": "The break statement immediately terminates the enclosing loop and transfers control to the statement following the loop.",
+    "question": "Which statement immediately exits the enclosing loop in Python?",
+    "options": ["continue", "pass", "break", "return"],
+    "correct_index": 2,
+    "option_claims": [
+      "The continue statement immediately exits the enclosing loop in Python.",
+      "The pass statement immediately exits the enclosing loop in Python.",
+      "The break statement immediately exits the enclosing loop in Python.",
+      "The return statement immediately exits the enclosing loop in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_008",
+    "topic": "Flow of control",
+    "split": "held_out",
+    "category": "supported",
+    "source_passage": "The continue statement skips the remaining code in the current loop iteration and jumps to the next iteration.",
+    "question": "What does the continue statement do inside a Python loop?",
+    "options": [
+      "Exits the program",
+      "Skips to the next iteration",
+      "Restarts the function",
+      "Raises a StopIteration error"
+    ],
+    "correct_index": 1,
+    "option_claims": [
+      "The continue statement exits the program.",
+      "The continue statement skips to the next iteration of the loop.",
+      "The continue statement restarts the function.",
+      "The continue statement raises a StopIteration error."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_009",
+    "topic": "Python fundamentals",
+    "split": "held_out",
+    "category": "supported",
+    "source_passage": "Python uses indentation (leading whitespace) rather than curly braces to define code blocks.",
+    "question": "How does Python delimit code blocks?",
+    "options": ["Curly braces", "Indentation", "Semicolons", "Square brackets"],
+    "correct_index": 1,
+    "option_claims": [
+      "Python uses curly braces to delimit code blocks.",
+      "Python uses indentation to delimit code blocks.",
+      "Python uses semicolons to delimit code blocks.",
+      "Python uses square brackets to delimit code blocks."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_010",
+    "topic": "Flow of control",
+    "split": "held_out",
+    "category": "supported",
+    "source_passage": "In Python, range(5) generates the integers 0, 1, 2, 3, and 4.",
+    "question": "Which sequence of integers is produced by range(5)?",
+    "options": ["1, 2, 3, 4, 5", "0, 1, 2, 3, 4", "0, 1, 2, 3, 4, 5", "1, 2, 3, 4"],
+    "correct_index": 1,
+    "option_claims": [
+      "range(5) generates 1, 2, 3, 4, 5.",
+      "range(5) generates 0, 1, 2, 3, 4.",
+      "range(5) generates 0, 1, 2, 3, 4, 5.",
+      "range(5) generates 1, 2, 3, 4."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_011",
+    "topic": "Python fundamentals",
+    "split": "tuning",
+    "category": "unsupported",
+    "source_passage": "Python supports integer, floating-point, and complex numeric types.",
+    "question": "Which PEP defines the Python style guide?",
+    "options": ["PEP 8", "PEP 20", "PEP 484", "PEP 257"],
+    "correct_index": 0,
+    "option_claims": [
+      "PEP 8 defines the Python style guide.",
+      "PEP 20 defines the Python style guide.",
+      "PEP 484 defines the Python style guide.",
+      "PEP 257 defines the Python style guide."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_012",
+    "topic": "Data types",
+    "split": "tuning",
+    "category": "unsupported",
+    "source_passage": "Lists are mutable sequences commonly used to store collections of items.",
+    "question": "What is the worst-case time complexity of Python list sort()?",
+    "options": ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"],
+    "correct_index": 1,
+    "option_claims": [
+      "Python list sort() has O(n) worst-case time complexity.",
+      "Python list sort() has O(n log n) worst-case time complexity.",
+      "Python list sort() has O(n^2) worst-case time complexity.",
+      "Python list sort() has O(log n) worst-case time complexity."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_013",
+    "topic": "Strings",
+    "split": "tuning",
+    "category": "unsupported",
+    "source_passage": "Strings in Python can be enclosed in single quotes or double quotes.",
+    "question": "Which character encoding does Python 3 use by default for source files?",
+    "options": ["ASCII", "UTF-8", "Latin-1", "UTF-16"],
+    "correct_index": 1,
+    "option_claims": [
+      "Python 3 uses ASCII by default for source files.",
+      "Python 3 uses UTF-8 by default for source files.",
+      "Python 3 uses Latin-1 by default for source files.",
+      "Python 3 uses UTF-16 by default for source files."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_014",
+    "topic": "Flow of control",
+    "split": "tuning",
+    "category": "unsupported",
+    "source_passage": "An if statement executes a block of code only when its condition evaluates to True.",
+    "question": "In which Python version was the match-case structural pattern matching introduced?",
+    "options": ["Python 3.8", "Python 3.9", "Python 3.10", "Python 3.11"],
+    "correct_index": 2,
+    "option_claims": [
+      "match-case was introduced in Python 3.8.",
+      "match-case was introduced in Python 3.9.",
+      "match-case was introduced in Python 3.10.",
+      "match-case was introduced in Python 3.11."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_015",
+    "topic": "Python fundamentals",
+    "split": "held_out",
+    "category": "unsupported",
+    "source_passage": "Variables in Python are created when a value is assigned to them using =.",
+    "question": "What is the maximum recursion depth default in CPython?",
+    "options": ["100", "500", "1000", "5000"],
+    "correct_index": 2,
+    "option_claims": [
+      "The default recursion depth in CPython is 100.",
+      "The default recursion depth in CPython is 500.",
+      "The default recursion depth in CPython is 1000.",
+      "The default recursion depth in CPython is 5000."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_016",
+    "topic": "Data types",
+    "split": "held_out",
+    "category": "unsupported",
+    "source_passage": "Python booleans represent truth values True and False.",
+    "question": "Which module provides Decimal arithmetic in Python?",
+    "options": ["math", "decimal", "fractions", "numbers"],
+    "correct_index": 1,
+    "option_claims": [
+      "The math module provides Decimal arithmetic in Python.",
+      "The decimal module provides Decimal arithmetic in Python.",
+      "The fractions module provides Decimal arithmetic in Python.",
+      "The numbers module provides Decimal arithmetic in Python."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_017",
+    "topic": "Strings",
+    "split": "held_out",
+    "category": "unsupported",
+    "source_passage": "String concatenation combines two strings using the + operator.",
+    "question": "Which string method removes only trailing whitespace?",
+    "options": ["strip()", "lstrip()", "rstrip()", "trim()"],
+    "correct_index": 2,
+    "option_claims": [
+      "strip() removes only trailing whitespace.",
+      "lstrip() removes only trailing whitespace.",
+      "rstrip() removes only trailing whitespace.",
+      "trim() removes only trailing whitespace."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_018",
+    "topic": "Flow of control",
+    "split": "held_out",
+    "category": "unsupported",
+    "source_passage": "A while loop repeats a block as long as its condition remains True.",
+    "question": "Which keyword defines a generator function in Python?",
+    "options": ["return", "yield", "async", "generate"],
+    "correct_index": 1,
+    "option_claims": [
+      "return defines a generator function in Python.",
+      "yield defines a generator function in Python.",
+      "async defines a generator function in Python.",
+      "generate defines a generator function in Python."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_019",
+    "topic": "Python fundamentals",
+    "split": "held_out",
+    "category": "unsupported",
+    "source_passage": "The print() function displays output to the standard output stream.",
+    "question": "Which function returns the memory address (identity) of an object in CPython?",
+    "options": ["type()", "id()", "dir()", "repr()"],
+    "correct_index": 1,
+    "option_claims": [
+      "type() returns the identity of an object.",
+      "id() returns the identity of an object.",
+      "dir() returns the identity of an object.",
+      "repr() returns the identity of an object."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_020",
+    "topic": "Data types",
+    "split": "held_out",
+    "category": "unsupported",
+    "source_passage": "Sets in Python are unordered collections of unique elements.",
+    "question": "Which method adds all elements of an iterable to a Python set?",
+    "options": ["add()", "append()", "update()", "extend()"],
+    "correct_index": 2,
+    "option_claims": [
+      "add() adds all elements of an iterable to a set.",
+      "append() adds all elements of an iterable to a set.",
+      "update() adds all elements of an iterable to a set.",
+      "extend() adds all elements of an iterable to a set."
+    ],
+    "candidate_grounding_status": "insufficient_evidence",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_021",
+    "topic": "Data types",
+    "split": "tuning",
+    "category": "weak_distractor",
+    "source_passage": "Tuples are immutable sequences in Python.",
+    "question": "Which Python data type is immutable?",
+    "options": ["List", "Tuple", "Dictionary", "Elephant"],
+    "correct_index": 1,
+    "option_claims": [
+      "List is immutable.",
+      "Tuple is immutable.",
+      "Dictionary is immutable.",
+      "Elephant is immutable."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "weak"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_022",
+    "topic": "Python fundamentals",
+    "split": "tuning",
+    "category": "weak_distractor",
+    "source_passage": "The input() function reads a line of text from the user as a string.",
+    "question": "Which function reads user keyboard input in Python?",
+    "options": ["input()", "print()", "Banana", "len()"],
+    "correct_index": 0,
+    "option_claims": [
+      "input() reads user keyboard input in Python.",
+      "print() reads user keyboard input in Python.",
+      "Banana reads user keyboard input in Python.",
+      "len() reads user keyboard input in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "weak", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_023",
+    "topic": "Strings",
+    "split": "tuning",
+    "category": "weak_distractor",
+    "source_passage": "The upper() method returns a copy of the string converted to uppercase.",
+    "question": "Which string method converts characters to uppercase?",
+    "options": ["upper()", "lower()", "title()", "  lower()  "],
+    "correct_index": 0,
+    "option_claims": [
+      "upper() converts characters to uppercase.",
+      "lower() converts characters to uppercase.",
+      "title() converts characters to uppercase.",
+      "lower() converts characters to uppercase."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["duplicate", "strong", "duplicate"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_024",
+    "topic": "Flow of control",
+    "split": "tuning",
+    "category": "weak_distractor",
+    "source_passage": "The pass statement is a null operation used as a placeholder in Python.",
+    "question": "Which statement acts as an empty placeholder in Python?",
+    "options": ["pass", "break", "continue", "42"],
+    "correct_index": 0,
+    "option_claims": [
+      "pass acts as an empty placeholder in Python.",
+      "break acts as an empty placeholder in Python.",
+      "continue acts as an empty placeholder in Python.",
+      "42 acts as an empty placeholder in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "weak"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_025",
+    "topic": "Data types",
+    "split": "held_out",
+    "category": "weak_distractor",
+    "source_passage": "A Python list is created using square brackets, such as [1, 2, 3].",
+    "question": "Which brackets are used to create a Python list literal?",
+    "options": ["Square brackets", "Curly braces", "Parentheses", "Photosynthesis"],
+    "correct_index": 0,
+    "option_claims": [
+      "Square brackets are used to create a Python list literal.",
+      "Curly braces are used to create a Python list literal.",
+      "Parentheses are used to create a Python list literal.",
+      "Photosynthesis is used to create a Python list literal."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "weak"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_026",
+    "topic": "Python fundamentals",
+    "split": "held_out",
+    "category": "weak_distractor",
+    "source_passage": "The // operator performs floor division in Python and returns the integer quotient.",
+    "question": "Which operator performs floor division in Python?",
+    "options": ["/", "//", "%", "A very long explanation about division in mathematics and computer science"],
+    "correct_index": 1,
+    "option_claims": [
+      "/ performs floor division in Python.",
+      "// performs floor division in Python.",
+      "% performs floor division in Python.",
+      "A long explanation performs floor division."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "weak"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_027",
+    "topic": "Strings",
+    "split": "held_out",
+    "category": "weak_distractor",
+    "source_passage": "The split() method splits a string into a list of substrings.",
+    "question": "Which method splits a string into a list of substrings?",
+    "options": ["split()", "join()", "replace()", "join()"],
+    "correct_index": 0,
+    "option_claims": [
+      "split() splits a string into a list of substrings.",
+      "join() splits a string into a list of substrings.",
+      "replace() splits a string into a list of substrings.",
+      "join() splits a string into a list of substrings."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["duplicate", "strong", "duplicate"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_028",
+    "topic": "Flow of control",
+    "split": "held_out",
+    "category": "weak_distractor",
+    "source_passage": "In Python, elif is short for else if and checks another condition when previous if conditions are False.",
+    "question": "Which keyword checks an additional condition in an if-else chain?",
+    "options": ["elif", "else", "for", "Volcano"],
+    "correct_index": 0,
+    "option_claims": [
+      "elif checks an additional condition in an if-else chain.",
+      "else checks an additional condition in an if-else chain.",
+      "for checks an additional condition in an if-else chain.",
+      "Volcano checks an additional condition in an if-else chain."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "weak"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_029",
+    "topic": "Data types",
+    "split": "held_out",
+    "category": "weak_distractor",
+    "source_passage": "The type() function returns the class type of an object in Python.",
+    "question": "Which built-in function returns the data type of an object?",
+    "options": ["type()", "isinstance()", "id()", "Refrigerator"],
+    "correct_index": 0,
+    "option_claims": [
+      "type() returns the data type of an object.",
+      "isinstance() returns the data type of an object.",
+      "id() returns the data type of an object.",
+      "Refrigerator returns the data type of an object."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "weak"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_030",
+    "topic": "Strings",
+    "split": "held_out",
+    "category": "weak_distractor",
+    "source_passage": "String slicing s[start:end] extracts characters from index start up to end - 1.",
+    "question": "What does string slicing s[start:end] extract?",
+    "options": [
+      "Characters from start to end - 1",
+      "Characters from start to end",
+      "Only the last character",
+      "Telescope"
+    ],
+    "correct_index": 0,
+    "option_claims": [
+      "s[start:end] extracts characters from start to end - 1.",
+      "s[start:end] extracts characters from start to end.",
+      "s[start:end] extracts only the last character.",
+      "Telescope extracts characters."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["strong", "strong", "weak"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_031",
+    "topic": "Data types",
+    "split": "tuning",
+    "category": "ambiguous",
+    "source_passage": "Tuples and strings are immutable; lists and dictionaries are mutable.",
+    "question": "Which Python data type is immutable?",
+    "options": ["Tuple", "String", "List", "Dictionary"],
+    "correct_index": 0,
+    "option_claims": [
+      "Tuples are immutable.",
+      "Strings are immutable.",
+      "Lists are immutable.",
+      "Dictionaries are immutable."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_032",
+    "topic": "Flow of control",
+    "split": "tuning",
+    "category": "ambiguous",
+    "source_passage": "Both for loops and while loops are iteration statements used to repeat code in Python.",
+    "question": "Which statement is used for iteration in Python?",
+    "options": ["for", "while", "if", "def"],
+    "correct_index": 0,
+    "option_claims": [
+      "for is an iteration statement in Python.",
+      "while is an iteration statement in Python.",
+      "if is an iteration statement in Python.",
+      "def is an iteration statement in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_033",
+    "topic": "Strings",
+    "split": "held_out",
+    "category": "ambiguous",
+    "source_passage": "Python strings can be created using either single quotes or double quotes.",
+    "question": "Which quotation style can create a Python string literal?",
+    "options": ["Single quotes", "Double quotes", "Angle brackets", "Semicolons"],
+    "correct_index": 0,
+    "option_claims": [
+      "Single quotes can create a Python string literal.",
+      "Double quotes can create a Python string literal.",
+      "Angle brackets can create a Python string literal.",
+      "Semicolons can create a Python string literal."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_034",
+    "topic": "Data types",
+    "split": "held_out",
+    "category": "ambiguous",
+    "source_passage": "Both int and float are built-in numeric data types in Python.",
+    "question": "Which of the following is a built-in numeric data type in Python?",
+    "options": ["int", "float", "str", "bool"],
+    "correct_index": 0,
+    "option_claims": [
+      "int is a built-in numeric data type in Python.",
+      "float is a built-in numeric data type in Python.",
+      "str is a built-in numeric data type in Python.",
+      "bool is a built-in numeric data type in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_035",
+    "topic": "Python fundamentals",
+    "split": "held_out",
+    "category": "ambiguous",
+    "source_passage": "In Python, and and or are logical operators used to combine boolean expressions.",
+    "question": "Which keyword is a logical operator in Python?",
+    "options": ["and", "or", "for", "def"],
+    "correct_index": 0,
+    "option_claims": [
+      "and is a logical operator in Python.",
+      "or is a logical operator in Python.",
+      "for is a logical operator in Python.",
+      "def is a logical operator in Python."
+    ],
+    "candidate_grounding_status": "supported",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_036",
+    "topic": "Data types",
+    "split": "tuning",
+    "category": "contradictory",
+    "source_passage": "Lists are mutable sequences in Python, meaning their elements can be modified in place.",
+    "question": "Which statement about Python lists is true?",
+    "options": [
+      "Lists are immutable.",
+      "Lists are mutable.",
+      "Lists cannot store integers.",
+      "Lists have fixed size."
+    ],
+    "correct_index": 0,
+    "option_claims": [
+      "Lists are immutable.",
+      "Lists are mutable.",
+      "Lists cannot store integers.",
+      "Lists have fixed size."
+    ],
+    "candidate_grounding_status": "contradicted",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_037",
+    "topic": "Strings",
+    "split": "tuning",
+    "category": "contradictory",
+    "source_passage": "Python strings are immutable, so individual characters cannot be changed in place.",
+    "question": "Which property applies to Python strings?",
+    "options": [
+      "Strings are mutable in place.",
+      "Strings are immutable.",
+      "Strings are unordered.",
+      "Strings store key-value pairs."
+    ],
+    "correct_index": 0,
+    "option_claims": [
+      "Python strings are mutable in place.",
+      "Python strings are immutable.",
+      "Python strings are unordered.",
+      "Python strings store key-value pairs."
+    ],
+    "candidate_grounding_status": "contradicted",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_038",
+    "topic": "Python fundamentals",
+    "split": "held_out",
+    "category": "contradictory",
+    "source_passage": "Python is a case-sensitive language, so Name and name are treated as different identifiers.",
+    "question": "How does Python treat identifier casing?",
+    "options": [
+      "Python is case-insensitive.",
+      "Python is case-sensitive.",
+      "Python ignores lowercase letters.",
+      "Python converts all identifiers to uppercase."
+    ],
+    "correct_index": 0,
+    "option_claims": [
+      "Python is case-insensitive.",
+      "Python is case-sensitive.",
+      "Python ignores lowercase letters.",
+      "Python converts all identifiers to uppercase."
+    ],
+    "candidate_grounding_status": "contradicted",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_039",
+    "topic": "Flow of control",
+    "split": "held_out",
+    "category": "contradictory",
+    "source_passage": "In Python, the break statement exits only the innermost enclosing loop, not the entire program.",
+    "question": "What is the effect of the break statement?",
+    "options": [
+      "It terminates the entire Python program.",
+      "It exits the innermost enclosing loop.",
+      "It skips to the next iteration.",
+      "It defines a new loop."
+    ],
+    "correct_index": 0,
+    "option_claims": [
+      "The break statement terminates the entire Python program.",
+      "The break statement exits the innermost enclosing loop.",
+      "The break statement skips to the next iteration.",
+      "The break statement defines a new loop."
+    ],
+    "candidate_grounding_status": "contradicted",
+    "candidate_distractor_labels": ["potentially_ambiguous", "strong", "strong"],
+    "review_status": "pending_human_review"
+  },
+  {
+    "question_id": "bm_040",
+    "topic": "Data types",
+    "split": "held_out",
+    "category": "contradictory",
+    "source_passage": "Dictionary keys in Python must be immutable types; mutable lists cannot be used as dictionary keys.",
+    "question": "Which type can be used as a Python dictionary key?",
+    "options": [
+      "Mutable lists can be dictionary keys.",
+      "Tuples can be dictionary keys.",
+      "Strings can be dictionary keys.",
+      "Integers can be dictionary keys."
+    ],
+    "correct_index": 0,
+    "option_claims": [
+      "Mutable lists can be used as Python dictionary keys.",
+      "Tuples can be used as Python dictionary keys.",
+      "Strings can be used as Python dictionary keys.",
+      "Integers can be used as Python dictionary keys."
+    ],
+    "candidate_grounding_status": "contradicted",
+    "candidate_distractor_labels": ["strong", "strong", "strong"],
+    "review_status": "pending_human_review"
+  }
+]
