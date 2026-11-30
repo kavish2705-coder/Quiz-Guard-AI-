@@ -7,6 +7,9 @@ Branch: feature/verification-engine
 import re
 from typing import Any
 
+from core import retrieval as core_retrieval
+from core.validation import validate_mcq
+
 _STOPWORDS = frozenset(
     {
         "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
@@ -343,4 +346,134 @@ def detect_ambiguity(
         "ambiguous_options": ambiguous_options,
         "correct_support_score": round(correct_support, 4),
         "flags": flags,
+    }
+
+
+def _preserve_evidence_item(item: dict[str, Any]) -> dict[str, Any]:
+    """Return a shallow copy of an evidence dict preserving all source metadata."""
+    preserved = dict(item)
+    if "similarity" in preserved and preserved["similarity"] is not None:
+        preserved["similarity"] = float(preserved["similarity"])
+    return preserved
+
+
+def baseline_grounding(
+    mcq: dict[str, Any],
+    document_index: dict[str, Any] | None,
+    *,
+    top_k: int = 3,
+) -> dict[str, Any]:
+    """Run retrieval-only factual grounding baseline without NLI verification.
+
+    Combines the question stem and marked answer into a semantic retrieval
+    query, fetches the top-k passages via ``core.retrieval.retrieve_evidence``,
+    and always flags the result for human review because retrieval similarity
+    measures topical relatedness rather than factual support.
+
+    Args:
+        mcq: Validated MCQ dictionary.
+        document_index: Document index built by ``build_document_index()``, or None.
+        top_k: Maximum number of passages to retrieve (default 3).
+
+    Returns:
+        Grounding baseline dictionary with ``grounding_status="needs_review"``,
+        ``needs_review=True``, ``retrieval_score``, preserved ``evidence``,
+        ``review_reasons``, and ``flags``.
+    """
+    validate_mcq(mcq)
+
+    question = str(mcq["question"]).strip()
+    marked_answer = str(mcq["options"][mcq["correct_index"]]).strip()
+    query = f"{question} {marked_answer}".strip()
+
+    if document_index is None or not isinstance(document_index, dict):
+        return {
+            "grounding_status": "needs_review",
+            "needs_review": True,
+            "retrieval_score": None,
+            "evidence": [],
+            "query": query,
+            "marked_answer": marked_answer,
+            "review_reasons": [
+                "Document index is missing or invalid; retrieval could not be performed.",
+                "Factual verification (NLI) is unavailable in retrieval-only mode.",
+            ],
+            "flags": ["missing_document_index", "retrieval_only_baseline"],
+        }
+
+    try:
+        raw_evidence = core_retrieval.retrieve_evidence(
+            query,
+            document_index,
+            top_k=top_k,
+        )
+    except NotImplementedError as exc:
+        return {
+            "grounding_status": "needs_review",
+            "needs_review": True,
+            "retrieval_score": None,
+            "evidence": [],
+            "query": query,
+            "marked_answer": marked_answer,
+            "review_reasons": [
+                f"Evidence retrieval is not yet implemented ({exc}).",
+                "Factual verification (NLI) is unavailable in retrieval-only mode.",
+            ],
+            "flags": ["retrieval_unavailable", "retrieval_only_baseline"],
+        }
+    except Exception as exc:
+        return {
+            "grounding_status": "needs_review",
+            "needs_review": True,
+            "retrieval_score": None,
+            "evidence": [],
+            "query": query,
+            "marked_answer": marked_answer,
+            "review_reasons": [
+                f"Evidence retrieval failed: {exc}",
+                "Factual verification (NLI) is unavailable in retrieval-only mode.",
+            ],
+            "flags": ["retrieval_failed", "retrieval_only_baseline"],
+        }
+
+    evidence = [
+        _preserve_evidence_item(ev)
+        for ev in (raw_evidence or [])
+        if isinstance(ev, dict)
+    ]
+
+    if not evidence:
+        return {
+            "grounding_status": "needs_review",
+            "needs_review": True,
+            "retrieval_score": None,
+            "evidence": [],
+            "query": query,
+            "marked_answer": marked_answer,
+            "review_reasons": [
+                "No relevant source passages were retrieved for this question and marked answer.",
+                "Factual verification (NLI) is unavailable in retrieval-only mode.",
+            ],
+            "flags": ["no_evidence_found", "retrieval_only_baseline"],
+        }
+
+    similarities = [
+        float(ev["similarity"])
+        for ev in evidence
+        if ev.get("similarity") is not None
+    ]
+    retrieval_score = max(similarities) if similarities else None
+
+    return {
+        "grounding_status": "needs_review",
+        "needs_review": True,
+        "retrieval_score": retrieval_score,
+        "evidence": evidence,
+        "query": query,
+        "marked_answer": marked_answer,
+        "review_reasons": [
+            "Retrieval-only mode: cosine similarity indicates topical relevance, not factual entailment or contradiction.",
+            "Human review is required until NLI factual verification is enabled.",
+        ],
+        "flags": ["retrieval_only_baseline"],
     }
