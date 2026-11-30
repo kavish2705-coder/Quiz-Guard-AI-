@@ -49,7 +49,7 @@ def render_analytics() -> None:
     if not results:
         st.markdown(
             """
-            <div class="qg-card" style="text-align:center;padding:2.2rem 1.5rem;">
+            <div class="qg-card" style="text-align:center;padding:2.3rem 1.5rem;">
                 <div style="font-size:1.1rem;font-weight:700;color:#0F172A;margin-bottom:0.4rem;">
                     No Analytics Data Yet
                 </div>
