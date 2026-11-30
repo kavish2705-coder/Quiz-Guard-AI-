@@ -6,6 +6,7 @@ Branch: feature/streamlit-ui
 
 from __future__ import annotations
 
+import html
 import json
 from pathlib import Path
 from typing import Any
@@ -15,8 +16,10 @@ import streamlit as st
 
 from ui.components import (
     MAX_BATCH_MCQS,
+    format_grounding_badge,
     navigate_to,
     render_active_source_banner,
+    render_status_badge,
     run_mcq_verification,
     validate_mcq_dict,
 )
@@ -56,112 +59,173 @@ def _clear_mcq_form() -> None:
 
 
 def _render_single_mcq_tab(has_source: bool) -> None:
-    """Render the single 4-option MCQ submission form."""
-    btn_col1, btn_col2, _ = st.columns([1, 1, 2])
-    with btn_col1:
-        st.button(
-            "Load Example Question",
-            on_click=_prefill_sample_mcq,
-            key="prefill_example_btn",
-            use_container_width=True,
-        )
-    with btn_col2:
-        st.button(
-            "Clear Form",
-            on_click=_clear_mcq_form,
-            key="clear_mcq_btn",
-            use_container_width=True,
-        )
+    """Render the single 4-option MCQ submission form and live preview."""
+    form_col, preview_col = st.columns([1.25, 0.95], gap="large")
 
-    with st.form("mcq_verification_form"):
-        question = st.text_area(
-            "Question Stem",
-            placeholder="Enter the multiple-choice question...",
-            key="mcq_question_input",
-        )
-
-        c1, c2 = st.columns(2)
-        with c1:
-            opt_a = st.text_input("Option A", key="mcq_opt_a")
-            opt_c = st.text_input("Option C", key="mcq_opt_c")
-        with c2:
-            opt_b = st.text_input("Option B", key="mcq_opt_b")
-            opt_d = st.text_input("Option D", key="mcq_opt_d")
-
-        correct_index = st.radio(
-            "Marked Correct Answer",
-            options=[0, 1, 2, 3],
-            format_func=lambda i: f"Option {'ABCD'[i]}",
-            horizontal=True,
-            key="mcq_correct_idx",
-        )
-
-        with st.expander("Optional Declarative Claims (Recommended for NLI Grounding)"):
-            st.caption(
-                "Provide four aligned declarative statements corresponding to Options A–D, "
-                "or leave all four blank to omit `option_claims`."
+    with form_col:
+        t1, t2 = st.columns(2)
+        with t1:
+            st.button(
+                "Load Worked Example",
+                on_click=_prefill_sample_mcq,
+                key="prefill_example_btn",
+                use_container_width=True,
             )
-            claim_a = st.text_input("Claim for Option A", key="mcq_claim_a")
-            claim_b = st.text_input("Claim for Option B", key="mcq_claim_b")
-            claim_c = st.text_input("Claim for Option C", key="mcq_claim_c")
-            claim_d = st.text_input("Claim for Option D", key="mcq_claim_d")
+        with t2:
+            st.button(
+                "Clear Form",
+                on_click=_clear_mcq_form,
+                key="clear_mcq_btn",
+                use_container_width=True,
+            )
 
-        submitted = st.form_submit_button(
-            "Verify Question",
-            type="primary",
-            disabled=not has_source,
-        )
+        with st.form("mcq_verification_form"):
+            question = st.text_area(
+                "Question Stem",
+                height=95,
+                placeholder="Enter the multiple-choice question...",
+                key="mcq_question_input",
+            )
 
-    if submitted:
-        options = [opt_a.strip(), opt_b.strip(), opt_c.strip(), opt_d.strip()]
-        claims = [claim_a.strip(), claim_b.strip(), claim_c.strip(), claim_d.strip()]
+            c1, c2 = st.columns(2)
+            with c1:
+                opt_a = st.text_input("Option A", key="mcq_opt_a")
+                opt_c = st.text_input("Option C", key="mcq_opt_c")
+            with c2:
+                opt_b = st.text_input("Option B", key="mcq_opt_b")
+                opt_d = st.text_input("Option D", key="mcq_opt_d")
 
-        if not question.strip():
-            st.error("Question stem cannot be empty or whitespace only.")
-            return
-        if any(not opt for opt in options):
-            st.error("All four answer options (A, B, C, D) must be filled in.")
-            return
+            correct_index = st.radio(
+                "Marked Correct Answer (zero-based index)",
+                options=[0, 1, 2, 3],
+                format_func=lambda i: f"Option {'ABCD'[i]}",
+                horizontal=True,
+                key="mcq_correct_idx",
+            )
 
-        mcq: dict[str, Any] = {
-            "question_id": f"q_{uuid4().hex[:8]}",
-            "question": question.strip(),
-            "options": options,
-            "correct_index": correct_index,
-        }
-        if any(claims):
-            if not all(claims):
+            with st.expander("Optional Declarative Claims (for NLI Grounding)"):
+                st.caption(
+                    "Provide four aligned declarative statements for Options A–D, "
+                    "or leave all four blank to omit `option_claims`."
+                )
+                claim_a = st.text_input("Claim A", key="mcq_claim_a")
+                claim_b = st.text_input("Claim B", key="mcq_claim_b")
+                claim_c = st.text_input("Claim C", key="mcq_claim_c")
+                claim_d = st.text_input("Claim D", key="mcq_claim_d")
+
+            submitted = st.form_submit_button(
+                "Verify Question →",
+                type="primary",
+                use_container_width=True,
+                disabled=not has_source,
+            )
+
+        if submitted:
+            options = [opt_a.strip(), opt_b.strip(), opt_c.strip(), opt_d.strip()]
+            claims = [claim_a.strip(), claim_b.strip(), claim_c.strip(), claim_d.strip()]
+
+            if not question.strip():
+                st.error("Question stem cannot be empty or whitespace only.")
+            elif any(not opt for opt in options):
+                st.error("All four answer options (A, B, C, D) must be filled in.")
+            elif any(claims) and not all(claims):
                 st.error(
                     "Please provide all four declarative claims (A–D) or leave all four blank."
                 )
-                return
-            mcq["option_claims"] = claims
+            else:
+                mcq: dict[str, Any] = {
+                    "question_id": f"q_{uuid4().hex[:8]}",
+                    "question": question.strip(),
+                    "options": options,
+                    "correct_index": correct_index,
+                }
+                if all(claims):
+                    mcq["option_claims"] = claims
 
-        try:
-            with st.spinner("Checking evidence and distractor quality..."):
-                result = run_mcq_verification(mcq, st.session_state["document_index"])
-            st.session_state["latest_result"] = result
-            st.session_state["results"].append(result)
-            st.success("Verification complete! Inspect the report below or in Verification Results.")
-        except (ValueError, RuntimeError) as exc:
-            st.error(f"Verification failed: {exc}")
+                try:
+                    with st.spinner("Retrieving evidence and scoring distractors..."):
+                        result = run_mcq_verification(mcq, st.session_state["document_index"])
+                    st.session_state["latest_result"] = result
+                    st.session_state["results"].append(result)
+                    st.success("Verification complete! Review the summary card on the right.")
+                except (ValueError, RuntimeError) as exc:
+                    st.error(f"Verification failed: {exc}")
 
-    latest = st.session_state.get("latest_result")
-    if latest is not None:
-        st.divider()
-        st.subheader("Latest Verification Preview")
-        if latest.get("is_mock"):
-            st.warning(
-                "Preview Mode: Results below were generated by the UI preview adapter "
-                "pending Member 3's AI verification engine."
-            )
-        st.markdown(f"**Question:** {latest.get('question')}")
-        st.markdown(
-            f"**Marked Answer:** `{latest.get('correct_answer')}` | "
-            f"**Status:** `{latest.get('grounding_status')}`"
-        )
-        if st.button("Open Full Verification Results", key="workspace_open_results"):
-            navigate_to("Verification Results")
+    with preview_col:
+        st.subheader("Live Preview & Verdict")
+        latest = st.session_state.get("latest_result")
+
+        if latest is None:
+            q_preview = (st.session_state.get("mcq_question_input") or "").strip()
+            opts_preview = [
+                (st.session_state.get(k) or "").strip()
+                for k in ("mcq_opt_a", "mcq_opt_b", "mcq_opt_c", "mcq_opt_d")
+            ]
+            idx_preview = st.session_state.get("mcq_correct_idx", 0)
+
+            if q_preview or any(opts_preview):
+                pills = []
+                for idx, letter in enumerate("ABCD"):
+                    text_val = html.escape(opts_preview[idx] or f"Option {letter} (empty)")
+                    cls = "qg-opt-correct" if idx == idx_preview else "qg-opt-neutral"
+                    tag = " (marked correct)" if idx == idx_preview else ""
+                    pills.append(f'<div class="qg-opt {cls}">{letter}. {text_val}{tag}</div>')
+                st.markdown(
+                    f"""
+                    <div class="qg-card">
+                        <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:#2563EB;margin-bottom:0.35rem;">
+                            Draft MCQ Preview
+                        </div>
+                        <div style="font-weight:700;color:#0F172A;margin-bottom:0.7rem;">
+                            {html.escape(q_preview or "Enter question stem...")}
+                        </div>
+                        {"".join(pills)}
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.markdown(
+                    """
+                    <div class="qg-card" style="text-align:center;padding:2rem 1.2rem;">
+                        <div style="font-weight:700;color:#0F172A;margin-bottom:0.35rem;">Ready to Verify</div>
+                        <p style="font-size:0.88rem;color:#64748B;margin:0;">
+                            Fill in a question on the left or click <strong>Load Worked Example</strong>
+                            and submit to inspect factual grounding and distractor quality.
+                        </p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+        else:
+            if latest.get("is_mock"):
+                st.warning("Preview Adapter Active (pending Member 3 NLI & distractor engine).")
+
+            label, color, bg = format_grounding_badge(latest.get("grounding_status", ""))
+            with st.container(border=True):
+                render_status_badge(label, color, bg_color=bg)
+                st.markdown(f"**{latest.get('question')}**")
+                st.caption(f"Marked Correct Answer: `{latest.get('correct_answer')}`")
+
+                ret_score = latest.get("retrieval_score")
+                dq_score = latest.get("distractor_quality")
+                m1, m2 = st.columns(2)
+                m1.metric(
+                    "Retrieval Relevance",
+                    f"{ret_score:.2f}" if isinstance(ret_score, (int, float)) else "N/A",
+                )
+                m2.metric(
+                    "Distractor Quality",
+                    f"{dq_score:.1f}/100" if isinstance(dq_score, (int, float)) else "N/A",
+                )
+
+                if st.button(
+                    "Open Full Verification Report →",
+                    type="primary",
+                    use_container_width=True,
+                    key="workspace_open_results",
+                ):
+                    navigate_to("Verification Results")
 
 
 def _process_batch_records(records: Any) -> None:
@@ -209,61 +273,63 @@ def _process_batch_records(records: Any) -> None:
 
 def _render_batch_mcq_tab(has_source: bool) -> None:
     """Render the JSON batch MCQ upload and verification panel."""
-    st.write(
-        f"Upload a JSON array of MCQ objects (up to {MAX_BATCH_MCQS} items per batch). "
-        "Invalid items are reported individually without stopping valid items."
-    )
-
-    uploaded_json = st.file_uploader(
-        "Upload MCQ batch (.json)",
-        type=["json"],
-        key="batch_mcq_uploader",
-    )
-
-    col1, col2 = st.columns(2)
-    with col1:
-        run_uploaded = st.button(
-            "Verify Uploaded Batch",
-            type="primary",
-            disabled=not has_source or uploaded_json is None,
-            key="run_uploaded_batch_btn",
-            use_container_width=True,
-        )
-    with col2:
-        run_sample = st.button(
-            "Run sample_data/sample_mcqs.json",
-            disabled=not has_source or not SAMPLE_MCQS_PATH.exists(),
-            key="run_sample_batch_btn",
-            use_container_width=True,
+    with st.container(border=True):
+        st.write(
+            f"Upload a JSON array of MCQ objects (up to {MAX_BATCH_MCQS} items per batch). "
+            "Invalid rows are captured below without halting valid items."
         )
 
-    if run_uploaded and uploaded_json is not None:
-        try:
-            payload = json.loads(uploaded_json.getvalue().decode("utf-8"))
-            _process_batch_records(payload)
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            st.error(f"Invalid JSON file: {exc}")
+        uploaded_json = st.file_uploader(
+            "Upload MCQ batch (.json)",
+            type=["json"],
+            key="batch_mcq_uploader",
+        )
 
-    if run_sample:
-        try:
-            payload = json.loads(SAMPLE_MCQS_PATH.read_text(encoding="utf-8"))
-            _process_batch_records(payload)
-        except (OSError, json.JSONDecodeError) as exc:
-            st.error(f"Could not load sample_mcqs.json: {exc}")
+        col1, col2 = st.columns(2)
+        with col1:
+            run_uploaded = st.button(
+                "Verify Uploaded Batch",
+                type="primary",
+                disabled=not has_source or uploaded_json is None,
+                key="run_uploaded_batch_btn",
+                use_container_width=True,
+            )
+        with col2:
+            run_sample = st.button(
+                "Run sample_data/sample_mcqs.json",
+                disabled=not has_source or not SAMPLE_MCQS_PATH.exists(),
+                key="run_sample_batch_btn",
+                use_container_width=True,
+            )
+
+        if run_uploaded and uploaded_json is not None:
+            try:
+                payload = json.loads(uploaded_json.getvalue().decode("utf-8"))
+                _process_batch_records(payload)
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                st.error(f"Invalid JSON file: {exc}")
+
+        if run_sample:
+            try:
+                payload = json.loads(SAMPLE_MCQS_PATH.read_text(encoding="utf-8"))
+                _process_batch_records(payload)
+            except (OSError, json.JSONDecodeError) as exc:
+                st.error(f"Could not load sample_mcqs.json: {exc}")
 
     batch_errors = st.session_state.get("batch_errors", [])
     if batch_errors:
         st.subheader("Batch Validation Errors")
-        st.dataframe(batch_errors, use_container_width=True)
+        st.dataframe(batch_errors, use_container_width=True, hide_index=True)
 
 
 def render_workspace() -> None:
     """Render the MCQ input and batch verification workspace."""
     st.header("MCQ Verification Workspace")
+    st.caption("Submit single MCQs or JSON batches to audit against your active source.")
     render_active_source_banner()
 
     has_source = st.session_state.get("document_index") is not None
-    tab_single, tab_batch = st.tabs(["Single MCQ", "Batch JSON Upload"])
+    tab_single, tab_batch = st.tabs(["Single MCQ Editor", "Batch JSON Import"])
 
     with tab_single:
         _render_single_mcq_tab(has_source)
