@@ -205,10 +205,13 @@ def render_upload() -> None:
                     st.info("No passages available.")
                 else:
                     for chunk in chunks[:5]:
-                        locator = chunk.get("page")
+                        locator = html.escape(str(chunk.get("page")))
                         prefix = "Page" if summary["source_type"] == "pdf" else "Locator"
+                        chunk_id = html.escape(str(chunk.get("chunk_id")))
                         st.markdown(
-                            f"**{html.escape(str(chunk.get('chunk_id')))}** · "
-                            f"{prefix} `{locator}` · span `{chunk.get('char_start')}:{chunk.get('char_end')}`"
+                            f'<span class="qg-span-chip">{chunk_id}</span>'
+                            f'<span class="qg-span-chip">{prefix} {locator}</span>'
+                            f'<span class="qg-span-chip">Span {chunk.get("char_start")}:{chunk.get("char_end")}</span>',
+                            unsafe_allow_html=True,
                         )
                         st.text(chunk.get("text", ""))

@@ -14,9 +14,11 @@ import streamlit as st
 
 from ui.components import (
     ERROR_RED,
+    NAVY_MID,
     ROYAL_BLUE,
     SUCCESS_GREEN,
     TEAL_ACCENT,
+    TEAL_DEEP,
     WARNING_AMBER,
     format_distractor_badge,
     format_grounding_badge,
@@ -57,15 +59,34 @@ def render_single_result(result: dict[str, Any]) -> None:
         result.get("grounding_status", "")
     )
 
-    with st.container(border=True):
-        top_left, top_right = st.columns([3.2, 1.0])
-        with top_left:
-            st.caption(f"Question ID: `{result.get('question_id', 'N/A')}`")
-            st.subheader(result.get("question", "Untitled Question"))
-            st.markdown(f"**Marked Correct Answer:** `{result.get('correct_answer', 'N/A')}`")
-        with top_right:
-            st.markdown("**Factual Grounding**")
-            render_status_badge(status_label, status_color, bg_color=status_bg)
+    safe_qid = html.escape(str(result.get("question_id", "N/A")))
+    safe_q = html.escape(str(result.get("question", "Untitled Question")))
+    safe_ans = html.escape(str(result.get("correct_answer", "N/A")))
+
+    st.markdown(
+        f"""
+        <div class="qg-card" style="border-left:6px solid {status_color};background:linear-gradient(120deg,#FFFFFF 0%,{status_bg}55 100%);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem;">
+                <div style="flex:1;min-width:260px;">
+                    <span class="qg-span-chip">ID: {safe_qid}</span>
+                    <h3 style="margin:0.45rem 0 0.45rem 0;color:{NAVY_MID};">{safe_q}</h3>
+                    <div style="font-size:0.9rem;color:#334155;">
+                        Marked Correct Answer: <strong style="color:{NAVY_MID};background:#E2E8F0;padding:0.15rem 0.55rem;border-radius:6px;">{safe_ans}</strong>
+                    </div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748B;margin-bottom:0.3rem;">
+                        Factual Grounding
+                    </div>
+                    <span style="display:inline-block;padding:0.35rem 0.9rem;border-radius:999px;font-size:0.86rem;font-weight:700;color:{status_color};background:{status_bg};border:1px solid {status_color}45;">
+                        {html.escape(status_label)}
+                    </span>
+                </div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     k1, k2, k3 = st.columns(3, gap="medium")
     retrieval_score = result.get("retrieval_score")
@@ -94,7 +115,7 @@ def render_single_result(result: dict[str, Any]) -> None:
             WARNING_AMBER if review_needed else SUCCESS_GREEN,
         )
 
-    st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='height:0.75rem'></div>", unsafe_allow_html=True)
 
     ev_col, dist_col = st.columns([1.0, 1.15], gap="large")
 
@@ -102,7 +123,18 @@ def render_single_result(result: dict[str, Any]) -> None:
         st.subheader("Retrieved Source Evidence")
         evidence = result.get("evidence") or []
         if not evidence:
-            st.info("No source passages were returned for this question.")
+            st.markdown(
+                """
+                <div class="qg-card" style="border-left:4px solid #D97706;">
+                    <div style="font-weight:700;color:#92400E;margin-bottom:0.25rem;">No Supporting Passages Retrieved</div>
+                    <div style="font-size:0.86rem;color:#78350F;">
+                        Verify that the uploaded source covers this concept or confirm Member 2's
+                        semantic retrieval module is connected.
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         else:
             for idx, passage in enumerate(evidence, start=1):
                 locator = passage.get("page", "Unknown")
@@ -110,12 +142,13 @@ def render_single_result(result: dict[str, Any]) -> None:
                 sim_text = f" · Relevance {sim:.2f}" if isinstance(sim, (int, float)) else ""
                 header = f"Passage {idx} — Locator: {locator}{sim_text}"
                 with st.expander(header, expanded=(idx == 1)):
-                    st.caption(
-                        f"Chunk: `{passage.get('chunk_id', 'N/A')}` | "
-                        f"Character Span: `{passage.get('char_start', 0)}:{passage.get('char_end', 0)}`"
+                    st.markdown(
+                        f'<span class="qg-span-chip">Chunk {html.escape(str(passage.get("chunk_id", "N/A")))}</span>'
+                        f'<span class="qg-span-chip">Span {passage.get("char_start", 0)}:{passage.get("char_end", 0)}</span>',
+                        unsafe_allow_html=True,
                     )
                     if isinstance(sim, (int, float)):
-                        render_score_bar("Passage Relevance", sim, color=TEAL_ACCENT, max_val=1.0)
+                        render_score_bar("Passage Relevance", sim, color=TEAL_DEEP, max_val=1.0)
                     st.text(passage.get("text", ""))
 
     with dist_col:
@@ -130,10 +163,10 @@ def render_single_result(result: dict[str, Any]) -> None:
                 )
                 score = item.get("quality_score")
                 with st.container(border=True):
-                    head_l, head_r = st.columns([2.5, 1.0])
+                    head_l, head_r = st.columns([2.4, 1.0])
                     with head_l:
                         st.markdown(
-                            f"**Option index `{item.get('option_index')}`:** "
+                            f"**Option `{item.get('option_index')}`:** "
                             f"{html.escape(str(item.get('option', '')))}"
                         )
                     with head_r:
@@ -192,7 +225,7 @@ def render_single_result(result: dict[str, Any]) -> None:
                 for rec in recommendations:
                     st.markdown(
                         f"""
-                        <div class="qg-card" style="border-left:4px solid {ROYAL_BLUE};padding:0.75rem 0.95rem;">
+                        <div class="qg-card" style="border-left:4px solid {ROYAL_BLUE};padding:0.78rem 1rem;">
                             {html.escape(str(rec))}
                         </div>
                         """,
@@ -212,7 +245,7 @@ def render_results() -> None:
     if not results:
         st.markdown(
             """
-            <div class="qg-card" style="text-align:center;padding:2.2rem 1.5rem;">
+            <div class="qg-card" style="text-align:center;padding:2.3rem 1.5rem;">
                 <div style="font-size:1.1rem;font-weight:700;color:#0F172A;margin-bottom:0.4rem;">
                     No Verification Reports Yet
                 </div>
