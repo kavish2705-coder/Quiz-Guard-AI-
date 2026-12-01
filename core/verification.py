@@ -81,13 +81,46 @@ def verify_mcq(
     baseline_result = baseline_grounding(mcq, document_index, top_k=3)
     evidence: list[dict[str, Any]] = baseline_result["evidence"]
 
-    grounding_result = verify_grounding(mcq, evidence)
-    ambiguity_result = detect_ambiguity(
-        mcq,
-        evidence,
-        document_index=document_index,
-        marked_grounding=grounding_result,
-    )
+    retrieval_error_flags = {
+        "missing_document_index",
+        "preview_document_index",
+        "retrieval_unavailable",
+        "retrieval_failed",
+    }
+    retrieval_blocked = bool(set(baseline_result["flags"]) & retrieval_error_flags)
+
+    if retrieval_blocked:
+        grounding_result = {
+            "grounding_status": "needs_review",
+            "retrieval_score": baseline_result["retrieval_score"],
+            "evidence_predictions": [],
+            "best_evidence": None,
+            "entailment_score": 0.0,
+            "contradiction_score": 0.0,
+            "flags": list(baseline_result["flags"]),
+            "review_reasons": list(baseline_result["review_reasons"]),
+            "needs_review": True,
+        }
+        ambiguity_result = {
+            "is_ambiguous": False,
+            "multiple_correct_answers": False,
+            "supported_option_indices": [],
+            "ambiguous_options": [],
+            "per_option_results": [],
+            "partially_evaluated": True,
+            "flags": ["ambiguity_not_fully_evaluated"],
+            "review_reasons": [
+                "Ambiguity could not be evaluated because evidence retrieval was unavailable or using a preview index."
+            ],
+        }
+    else:
+        grounding_result = verify_grounding(mcq, evidence)
+        ambiguity_result = detect_ambiguity(
+            mcq,
+            evidence,
+            document_index=document_index,
+            marked_grounding=grounding_result,
+        )
 
     supported_distractor_indices = {
         item["option_index"] for item in ambiguity_result["ambiguous_options"]
@@ -136,4 +169,21 @@ def verify_mcq(
         "flags": flags,
         "recommendations": recommendations,
         "needs_review": needs_review,
+        "is_mock": bool(baseline_result.get("is_mock", False)),
+        "degraded_mode": bool(distractor_result.get("degraded_mode", False)),
+        "grounding_details": {
+            "entailment_score": float(grounding_result.get("entailment_score", 0.0)),
+            "contradiction_score": float(grounding_result.get("contradiction_score", 0.0)),
+            "review_reasons": list(grounding_result.get("review_reasons", [])),
+            "evidence_predictions": list(grounding_result.get("evidence_predictions", [])),
+        },
+        "ambiguity_details": {
+            "is_ambiguous": bool(ambiguity_result.get("is_ambiguous", False)),
+            "multiple_correct_answers": bool(ambiguity_result.get("multiple_correct_answers", False)),
+            "supported_option_indices": list(ambiguity_result.get("supported_option_indices", [])),
+            "ambiguous_options": list(ambiguity_result.get("ambiguous_options", [])),
+            "per_option_results": list(ambiguity_result.get("per_option_results", [])),
+            "partially_evaluated": bool(ambiguity_result.get("partially_evaluated", False)),
+            "review_reasons": list(ambiguity_result.get("review_reasons", [])),
+        },
     }

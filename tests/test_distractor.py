@@ -240,3 +240,21 @@ def test_analyze_distractors_real_embeddings_smoke() -> None:
     result = analyze_distractors(mcq, [])
     assert result["used_member2_encoder"] is True
     assert len(result["distractors"]) == 3
+
+
+def test_analyze_distractors_handles_runtime_error_with_degraded_mode_flag() -> None:
+    """RuntimeError from Member 2's encoder falls back to TF-IDF and flags degraded_mode."""
+    mcq = {
+        "question_id": "q_deg",
+        "question": "Which Python data type is immutable?",
+        "options": ["List", "Tuple", "Dictionary", "Set"],
+        "correct_index": 1,
+    }
+    with patch("core.embeddings.encode_text", side_effect=RuntimeError("HF offline")):
+        result = analyze_distractors(mcq, [])
+
+    assert result["used_member2_encoder"] is False
+    assert result["degraded_mode"] is True
+    assert result["embedding_backend"] == "tfidf_fallback"
+    assert "tfidf_degraded_mode" in result["flags"]
+    assert result["needs_review"] is True

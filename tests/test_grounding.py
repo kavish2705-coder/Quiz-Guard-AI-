@@ -196,7 +196,7 @@ def test_baseline_grounding_does_not_mark_conflicting_claims_as_supported() -> N
         "text": "Tuples are immutable sequences in Python.",
         "similarity": 0.88,
     }
-    mock_index = {"pages": [{"page": 2, "text": "..."}], "chunks": [source_passage], "embeddings": None}
+    mock_index = {"pages": [{"page": 2, "text": "..."}], "chunks": [source_passage], "embeddings": np.zeros((1, 3))}
 
     claim_true = {
         "question_id": "q_imm",
@@ -262,7 +262,7 @@ def test_baseline_grounding_handles_empty_missing_and_failing_retrieval() -> Non
     assert "missing_document_index" in missing_res["flags"]
 
     with patch("core.retrieval.retrieve_evidence", return_value=[]):
-        empty_res = baseline_grounding(mcq, {"pages": [], "chunks": [], "embeddings": None})
+        empty_res = baseline_grounding(mcq, {"pages": [], "chunks": [], "embeddings": np.zeros((0, 3))})
     assert empty_res["grounding_status"] == "needs_review"
     assert empty_res["needs_review"] is True
     assert empty_res["retrieval_score"] is None
@@ -270,12 +270,18 @@ def test_baseline_grounding_handles_empty_missing_and_failing_retrieval() -> Non
     assert "no_evidence_found" in empty_res["flags"]
 
     with patch("core.retrieval.retrieve_evidence", side_effect=RuntimeError("model load error")):
-        err_res = baseline_grounding(mcq, {"pages": [], "chunks": [], "embeddings": None})
+        err_res = baseline_grounding(mcq, {"pages": [], "chunks": [], "embeddings": np.zeros((0, 3))})
     assert err_res["grounding_status"] == "needs_review"
     assert err_res["needs_review"] is True
     assert err_res["retrieval_score"] is None
     assert err_res["evidence"] == []
     assert "retrieval_failed" in err_res["flags"]
+
+    preview_res = baseline_grounding(mcq, {"pages": [], "chunks": [], "embeddings": None, "is_mock": True})
+    assert preview_res["grounding_status"] == "needs_review"
+    assert preview_res["needs_review"] is True
+    assert preview_res["is_mock"] is True
+    assert "preview_document_index" in preview_res["flags"]
 
 
 def test_baseline_grounding_real_retrieval_smoke() -> None:
