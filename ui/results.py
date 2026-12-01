@@ -14,7 +14,6 @@ import streamlit as st
 
 from ui.components import (
     ACCENT_EMERALD,
-    BORDER_SUBTLE,
     ERROR_RED,
     SUCCESS_GREEN,
     WARNING_AMBER,
@@ -40,17 +39,17 @@ def _score_color(score: float | None) -> str:
 
 
 def render_single_result(result: dict[str, Any]) -> None:
-    """Render a clean, production-grade verification report for a single MCQ."""
+    """Render a clean, tactile verification report for a single MCQ."""
     if result.get("is_mock"):
         st.warning(
-            "Preview Mode: This report comes from the UI preview adapter while Member 2/3 "
-            "backend engines or `sentence-transformers` are pending. No real NLI accuracy is claimed."
+            "Preview mode: this report comes from the UI preview adapter while "
+            "`sentence-transformers` is not installed. No NLI accuracy is claimed."
         )
 
     if result.get("needs_review"):
         st.warning(
-            "Human Review Recommended: Inspect the supporting passage, factual status, "
-            "and distractor flags before approving this question."
+            "Review recommended: inspect the supporting passage, factual status, "
+            "and distractor flags before using this question."
         )
 
     status_label, status_color, status_bg = format_grounding_badge(
@@ -63,23 +62,21 @@ def render_single_result(result: dict[str, Any]) -> None:
 
     st.markdown(
         f"""
-        <div class="qg-card" style="border-left:3px solid {status_color};">
+        <div class="qg-card">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem;">
                 <div style="flex:1;min-width:260px;">
-                    <span class="qg-span-chip">ID: {safe_qid}</span>
-                    <h3 style="margin:0.45rem 0 0.5rem 0;color:#F3F4F6;">{safe_q}</h3>
-                    <div style="font-size:0.88rem;color:#9CA3AF;">
-                        Marked Correct Answer:
-                        <strong style="color:#F3F4F6;background:#1C2029;border:1px solid #2C323E;padding:0.15rem 0.55rem;border-radius:6px;">
-                            {safe_ans}
-                        </strong>
+                    <span class="qg-span-chip">{safe_qid}</span>
+                    <h3 style="margin:0.45rem 0 0.5rem 0;color:#EDF2F7;">{safe_q}</h3>
+                    <div style="font-size:0.88rem;color:#A0AEC0;">
+                        Marked answer:
+                        <strong style="color:#EDF2F7;margin-left:0.25rem;">{safe_ans}</strong>
                     </div>
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.69rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#6B7280;margin-bottom:0.3rem;">
-                        FACTUAL GROUNDING
+                    <div style="font-size:0.72rem;font-weight:600;color:#718096;margin-bottom:0.3rem;">
+                        Factual grounding
                     </div>
-                    <span style="display:inline-block;padding:0.28rem 0.78rem;border-radius:6px;font-size:0.82rem;font-weight:600;color:{status_color};background:{status_bg};border:1px solid {status_color}45;">
+                    <span style="display:inline-block;padding:0.28rem 0.78rem;border-radius:8px;font-size:0.82rem;font-weight:600;color:{status_color};background:{status_bg};border:1px solid {status_color}38;">
                         {html.escape(status_label)}
                     </span>
                 </div>
@@ -98,22 +95,19 @@ def render_single_result(result: dict[str, Any]) -> None:
             "Retrieval Relevance",
             f"{retrieval_score:.2f}" if isinstance(retrieval_score, (int, float)) else "N/A",
             "Topic match only — not factual proof",
-            BORDER_SUBTLE,
         )
     with k2:
         render_kpi_card(
             "Distractor Quality",
             f"{distractor_quality:.1f} / 100" if isinstance(distractor_quality, (int, float)) else "N/A",
             "Weighted heuristic across wrong options",
-            _score_color(distractor_quality if isinstance(distractor_quality, (int, float)) else None),
         )
     with k3:
         review_needed = bool(result.get("needs_review"))
         render_kpi_card(
-            "Review Decision",
+            "Review Status",
             "Review Required" if review_needed else "Cleared",
             "Uncertainty is always surfaced",
-            WARNING_AMBER if review_needed else SUCCESS_GREEN,
         )
 
     st.markdown("<div style='height:0.75rem'></div>", unsafe_allow_html=True)
@@ -126,11 +120,10 @@ def render_single_result(result: dict[str, Any]) -> None:
         if not evidence:
             st.markdown(
                 """
-                <div class="qg-card" style="border-left:3px solid #F59E0B;">
-                    <div style="font-weight:600;color:#FBBF24;margin-bottom:0.25rem;">No Supporting Passages Retrieved</div>
-                    <div style="font-size:0.85rem;color:#9CA3AF;">
-                        Verify that the uploaded source covers this concept or confirm Member 2's
-                        semantic retrieval module is connected.
+                <div class="qg-card">
+                    <div style="font-weight:600;color:#FBBF24;margin-bottom:0.25rem;">No matching passages found</div>
+                    <div style="font-size:0.85rem;color:#A0AEC0;">
+                        Check that the uploaded source covers this concept or confirm vector retrieval is active.
                     </div>
                 </div>
                 """,
@@ -144,16 +137,16 @@ def render_single_result(result: dict[str, Any]) -> None:
                 header = f"Passage {idx} — Locator: {locator}{sim_text}"
                 with st.expander(header, expanded=(idx == 1)):
                     st.markdown(
-                        f'<span class="qg-span-chip">Chunk {html.escape(str(passage.get("chunk_id", "N/A")))}</span>'
+                        f'<span class="qg-span-chip">{html.escape(str(passage.get("chunk_id", "N/A")))}</span>'
                         f'<span class="qg-span-chip">Span {passage.get("char_start", 0)}:{passage.get("char_end", 0)}</span>',
                         unsafe_allow_html=True,
                     )
                     if isinstance(sim, (int, float)):
-                        render_score_bar("Passage Relevance", sim, color=ACCENT_EMERALD, max_val=1.0)
+                        render_score_bar("Passage relevance", sim, color=ACCENT_EMERALD, max_val=1.0)
                     st.text(passage.get("text", ""))
 
     with dist_col:
-        st.subheader("Distractor Plausibility Breakdown")
+        st.subheader("Distractor Plausibility")
         distractors = result.get("distractors") or []
         if not distractors:
             st.info("No distractor scores available.")
@@ -175,7 +168,7 @@ def render_single_result(result: dict[str, Any]) -> None:
 
                     if isinstance(score, (int, float)):
                         render_score_bar(
-                            "Overall Distractor Score",
+                            "Overall distractor score",
                             float(score),
                             color=_score_color(float(score)),
                             max_val=100.0,
@@ -205,7 +198,7 @@ def render_single_result(result: dict[str, Any]) -> None:
                 }
                 for d in distractors
             ]
-            with st.expander("Tabular Distractor Summary"):
+            with st.expander("Tabular distractor summary"):
                 st.dataframe(pd.DataFrame(table_rows), use_container_width=True, hide_index=True)
 
     flags = result.get("flags") or []
@@ -226,7 +219,7 @@ def render_single_result(result: dict[str, Any]) -> None:
                 for rec in recommendations:
                     st.markdown(
                         f"""
-                        <div class="qg-card" style="border-left:3px solid {ACCENT_EMERALD};padding:0.75rem 0.95rem;color:#D1D5DB;">
+                        <div class="qg-card" style="padding:0.8rem 1rem;color:#CBD5E0;">
                             {html.escape(str(rec))}
                         </div>
                         """,
@@ -238,8 +231,8 @@ def render_single_result(result: dict[str, Any]) -> None:
 
 def render_results() -> None:
     """Render the verification results dashboard."""
-    st.header("Verification Results Dashboard")
-    st.caption("Inspect source traceability, factual grounding status, and distractor plausibility.")
+    st.header("Verification Results")
+    st.caption("Inspect source citations, factual grounding status, and distractor plausibility.")
     render_active_source_banner()
 
     results = st.session_state.get("results", [])
@@ -247,13 +240,10 @@ def render_results() -> None:
         st.markdown(
             """
             <div class="qg-card" style="text-align:center;padding:2.4rem 1.5rem;">
-                <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
-                    NO VERIFICATION PAYLOAD
+                <div style="font-size:1.05rem;font-weight:600;color:#EDF2F7;margin-bottom:0.4rem;">
+                    No verification reports yet
                 </div>
-                <div style="font-size:1.05rem;font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">
-                    No Verification Reports Yet
-                </div>
-                <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
+                <p style="font-size:0.87rem;color:#A0AEC0;margin:0;">
                     Submit an MCQ in <strong>MCQ Workspace</strong> to inspect its supporting passages
                     and distractor scores here.
                 </p>

@@ -12,7 +12,6 @@ import streamlit as st
 
 from ui.components import (
     ACCENT_EMERALD,
-    BORDER_SUBTLE,
     MAX_UPLOAD_MB,
     navigate_to,
     process_pasted_source,
@@ -28,7 +27,7 @@ def render_upload() -> None:
     st.header("Upload Educational Source")
     st.caption(
         "Supply a text-based PDF chapter (up to 10 MB) or paste study material directly. "
-        "Only the active tab/mode is processed when you submit."
+        "Only the active tab is processed when you submit."
     )
 
     render_active_source_banner()
@@ -37,7 +36,7 @@ def render_upload() -> None:
 
     with left_col:
         with st.container(border=True):
-            st.subheader("1. Select Source Input")
+            st.subheader("1. Select source input")
             mode = st.radio(
                 "Source type",
                 options=["PDF Upload", "Pasted Text"],
@@ -54,7 +53,7 @@ def render_upload() -> None:
                 if uploaded_file is not None:
                     size_mb = len(uploaded_file.getvalue()) / (1024 * 1024)
                     render_score_bar(
-                        f"File Size: {uploaded_file.name}",
+                        f"File size: {uploaded_file.name}",
                         min(size_mb, float(MAX_UPLOAD_MB)),
                         color=ACCENT_EMERALD if size_mb <= MAX_UPLOAD_MB else "#EF4444",
                         max_val=float(MAX_UPLOAD_MB),
@@ -145,26 +144,23 @@ def render_upload() -> None:
             st.markdown(
                 """
                 <div class="qg-card" style="text-align:center;padding:2.5rem 1.5rem;">
-                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
-                        AWAITING SOURCE PAYLOAD
+                    <div style="font-size:1.05rem;font-weight:600;color:#EDF2F7;margin-bottom:0.4rem;">
+                        No source indexed yet
                     </div>
-                    <div style="font-size:1.05rem;font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">
-                        No Source Indexed Yet
-                    </div>
-                    <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
+                    <p style="font-size:0.87rem;color:#A0AEC0;margin:0;">
                         Upload a readable PDF or paste study notes on the left to inspect
-                        extracted pages, character-offset passages, and proceed to MCQ verification.
+                        extracted pages, character-offset passages, and continue to MCQ verification.
                     </p>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
         else:
-            st.subheader("2. Indexed Source Overview")
+            st.subheader("2. Indexed source overview")
             if summary.get("is_mock"):
                 st.warning(
-                    "Preview Adapter Active: Member 2's embedding index (`core/retrieval.py`) "
-                    "or `sentence-transformers` is pending, so passages are chunked locally."
+                    "Preview mode active: install `sentence-transformers` from `requirements.txt` "
+                    "to build vector embeddings."
                 )
 
             k1, k2 = st.columns(2)
@@ -174,21 +170,18 @@ def render_upload() -> None:
                         "Readable / Total Pages",
                         f"{summary.get('readable_pages', 0)} / {summary.get('total_pages', 0)}",
                         "Physical PDF pages",
-                        BORDER_SUBTLE,
                     )
                 else:
                     render_kpi_card(
                         "Text Sections",
                         str(summary.get("readable_pages", 0)),
-                        "Synthetic section locators",
-                        BORDER_SUBTLE,
+                        "Pasted text sections",
                     )
             with k2:
                 render_kpi_card(
                     "Indexed Passages",
                     str(summary.get("chunk_count", 0)),
                     "Ready for evidence retrieval",
-                    ACCENT_EMERALD,
                 )
 
             st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
@@ -201,7 +194,7 @@ def render_upload() -> None:
             ):
                 navigate_to("MCQ Workspace")
 
-            with st.expander("Inspect Extracted Passages (First 5)", expanded=True):
+            with st.expander("Inspect extracted passages (first 5)", expanded=True):
                 chunks = st.session_state["document_index"].get("chunks", [])
                 if not chunks:
                     st.info("No passages available.")

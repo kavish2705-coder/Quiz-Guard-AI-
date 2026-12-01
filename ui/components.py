@@ -1,4 +1,4 @@
-"""Reusable UI components, production design system, session lifecycle, and adapters.
+"""Reusable UI components, neumorphic/claymorphic theme, session lifecycle, and adapters.
 
 Owner: Member 1 (Streamlit Application Engineer)
 Branch: feature/streamlit-ui
@@ -26,71 +26,70 @@ PAGES = [
     "About",
 ]
 
-# Production Matte Carbon & Zinc Palette
-BG_CANVAS = "#0B0D10"
-BG_SIDEBAR = "#090B0E"
-SURFACE_CARD = "#13161C"
-SURFACE_ELEVATED = "#181C24"
-BORDER_HAIRLINE = "#232730"
-BORDER_SUBTLE = "#2B303B"
-TEXT_PRIMARY = "#F3F4F6"
-TEXT_SECONDARY = "#9CA3AF"
-TEXT_MUTED = "#6B7280"
+# Dark Neumorphic / Claymorphic Palette
+BG_CANVAS = "#161922"
+BG_SIDEBAR = "#13161E"
+SURFACE_RAISED_TOP = "#1C202B"
+SURFACE_RAISED_BOT = "#141720"
+SURFACE_INSET = "#11141B"
+SHADOW_DARK = "#0C0E13"
+SHADOW_LIGHT = "#202533"
+TEXT_PRIMARY = "#EDF2F7"
+TEXT_SECONDARY = "#A0AEC0"
+TEXT_MUTED = "#718096"
 
-# Restrained Semantic Accents (used sparingly)
-ACCENT_EMERALD = "#10B981"
-ACCENT_EMERALD_SOFT = "rgba(16, 185, 129, 0.10)"
+ACCENT_EMERALD = "#14B8A6"
 ACCENT_BLUE = "#3B82F6"
-ACCENT_TEAL = "#14B8A6"
 ACCENT_AMBER = "#F59E0B"
 ACCENT_RED = "#EF4444"
 
-# Backward-compatible aliases imported by page modules
+# Backward-compatible color constants for page modules
 NAVY_DARK = BG_CANVAS
-NAVY_MID = SURFACE_CARD
+NAVY_MID = SURFACE_RAISED_TOP
 ROYAL_BLUE = ACCENT_BLUE
 TEAL_ACCENT = ACCENT_EMERALD
 TEAL_DEEP = ACCENT_EMERALD
-VIOLET_ACCENT = "#6B7280"
-SUCCESS_GREEN = ACCENT_EMERALD
+VIOLET_ACCENT = "#718096"
+BORDER_SUBTLE = "#262B38"
+SUCCESS_GREEN = "#10B981"
 WARNING_AMBER = ACCENT_AMBER
 ERROR_RED = ACCENT_RED
 
 GROUNDING_LABELS: dict[str, tuple[str, str, str]] = {
-    "supported": ("Supported", "#34D399", "rgba(16, 185, 129, 0.12)"),
-    "contradicted": ("Contradicted", "#F87171", "rgba(239, 68, 68, 0.12)"),
-    "insufficient_evidence": ("Insufficient Evidence", "#FBBF24", "rgba(245, 158, 11, 0.12)"),
-    "needs_review": ("Needs Human Review", "#FBBF24", "rgba(245, 158, 11, 0.12)"),
-    "strong evidence candidate": ("Strong Evidence Candidate", "#34D399", "rgba(16, 185, 129, 0.12)"),
-    "weak evidence candidate": ("Weak Evidence Candidate", "#FBBF24", "rgba(245, 158, 11, 0.12)"),
+    "supported": ("Supported", "#34D399", "rgba(16, 185, 129, 0.14)"),
+    "contradicted": ("Contradicted", "#F87171", "rgba(239, 68, 68, 0.14)"),
+    "insufficient_evidence": ("Insufficient Evidence", "#FBBF24", "rgba(245, 158, 11, 0.14)"),
+    "needs_review": ("Needs Review", "#FBBF24", "rgba(245, 158, 11, 0.14)"),
+    "strong evidence candidate": ("Strong Evidence Candidate", "#2DD4BF", "rgba(20, 184, 166, 0.14)"),
+    "weak evidence candidate": ("Weak Evidence Candidate", "#FBBF24", "rgba(245, 158, 11, 0.14)"),
 }
 
 DISTRACTOR_LABELS: dict[str, tuple[str, str, str]] = {
-    "strong": ("Strong", "#34D399", "rgba(16, 185, 129, 0.12)"),
-    "acceptable": ("Acceptable", "#60A5FA", "rgba(59, 130, 246, 0.12)"),
-    "weak": ("Weak", "#F87171", "rgba(239, 68, 68, 0.12)"),
-    "duplicate": ("Duplicate", "#F87171", "rgba(239, 68, 68, 0.12)"),
-    "potentially ambiguous": ("Potentially Ambiguous", "#FBBF24", "rgba(245, 158, 11, 0.12)"),
+    "strong": ("Strong", "#34D399", "rgba(16, 185, 129, 0.14)"),
+    "acceptable": ("Acceptable", "#60A5FA", "rgba(59, 130, 246, 0.14)"),
+    "weak": ("Weak", "#F87171", "rgba(239, 68, 68, 0.14)"),
+    "duplicate": ("Duplicate", "#F87171", "rgba(239, 68, 68, 0.14)"),
+    "potentially ambiguous": ("Ambiguous", "#FBBF24", "rgba(245, 158, 11, 0.14)"),
 }
 
 
 def inject_custom_css() -> None:
-    """Inject restrained, production-grade matte dark CSS."""
+    """Inject clean dark neumorphic & claymorphic styling without decorative clutter."""
     st.markdown(
         f"""
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-        /* Clean Matte Canvas (no grids, no neon glows) */
+        /* Soft Slate Canvas */
         .stApp {{
             background-color: {BG_CANVAS};
             color: {TEXT_PRIMARY};
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }}
         .block-container {{
-            padding-top: 1.5rem;
+            padding-top: 1.6rem;
             padding-bottom: 3rem;
-            max-width: 1180px;
+            max-width: 1160px;
         }}
         h1, h2, h3, h4 {{
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -99,388 +98,358 @@ def inject_custom_css() -> None:
             font-weight: 600;
         }}
         p, li, label, span {{
-            color: #D1D5DB;
+            color: #CBD5E0;
         }}
         code, .qg-mono {{
             font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
         }}
-        /* Subtle Top Bar */
+        /* Clean Header */
         header[data-testid="stHeader"] {{
-            background: rgba(11, 13, 16, 0.88);
+            background: rgba(22, 25, 34, 0.88);
             backdrop-filter: blur(8px);
-            border-bottom: 1px solid {BORDER_HAIRLINE};
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
         }}
-        /* Clean Left Sidebar Rail */
+        /* Tactile Sidebar */
         section[data-testid="stSidebar"] {{
             background-color: {BG_SIDEBAR};
-            border-right: 1px solid {BORDER_HAIRLINE};
+            box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04);
         }}
         section[data-testid="stSidebar"] * {{
-            color: #D1D5DB;
+            color: #CBD5E0;
         }}
         section[data-testid="stSidebar"] .stRadio > div {{
-            gap: 0.2rem;
+            gap: 0.38rem;
         }}
         section[data-testid="stSidebar"] .stRadio label {{
             background: transparent;
             border: 1px solid transparent;
-            border-radius: 8px;
-            padding: 0.44rem 0.72rem;
+            border-radius: 12px;
+            padding: 0.5rem 0.8rem;
             font-size: 0.88rem;
             font-weight: 500;
-            color: #9CA3AF;
-            transition: background-color 0.14s ease, color 0.14s ease;
+            color: {TEXT_SECONDARY};
+            transition: all 0.16s ease;
         }}
         section[data-testid="stSidebar"] .stRadio label:hover {{
-            background: rgba(255, 255, 255, 0.04);
-            color: #F3F4F6;
+            background: rgba(255, 255, 255, 0.03);
+            color: {TEXT_PRIMARY};
         }}
         section[data-testid="stSidebar"] .stRadio label:has(input:checked) {{
-            background: #181C24;
-            border-color: #2A303C;
-            color: #F9FAFB !important;
+            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            color: {TEXT_PRIMARY} !important;
             font-weight: 600;
+            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
-        /* Sidebar Brand & Status Panel */
         .qg-sidebar-brand {{
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.35rem 0.25rem 0.85rem 0.25rem;
-            border-bottom: 1px solid {BORDER_HAIRLINE};
-            margin-bottom: 0.85rem;
+            padding: 0.35rem 0.25rem 0.9rem 0.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 0.9rem;
         }}
         .qg-sidebar-title {{
-            font-size: 0.98rem;
+            font-size: 1.02rem;
             font-weight: 700;
-            color: #F9FAFB !important;
+            color: {TEXT_PRIMARY} !important;
             letter-spacing: -0.01em;
         }}
         .qg-sidebar-sub {{
-            font-size: 0.74rem;
-            color: #6B7280 !important;
-            margin-top: 0.1rem;
-        }}
-        .qg-version-pill {{
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.68rem;
-            font-weight: 600;
-            color: #9CA3AF !important;
-            background: #161A22;
-            border: 1px solid #262B36;
-            border-radius: 6px;
-            padding: 0.12rem 0.42rem;
+            font-size: 0.75rem;
+            color: {TEXT_MUTED} !important;
+            margin-top: 0.12rem;
         }}
         .qg-sidebar-stat {{
-            background: #11141A;
-            border: 1px solid {BORDER_HAIRLINE};
-            border-radius: 10px;
-            padding: 0.78rem 0.88rem;
-            margin-top: 0.5rem;
-            font-size: 0.8rem;
+            background: {SURFACE_INSET};
+            border-radius: 14px;
+            padding: 0.85rem 0.95rem;
+            margin-top: 0.6rem;
+            font-size: 0.82rem;
+            box-shadow: inset 4px 4px 9px {SHADOW_DARK}, inset -3px -3px 7px #1B202C;
         }}
-        /* Hero Telemetry Inset Box */
-        .qg-hero-preview {{
-            background: #0E1116;
-            border: 1px solid {BORDER_HAIRLINE};
-            border-radius: 11px;
-            padding: 1rem 1.15rem;
+        /* Raised Clay/Neu Cards */
+        .qg-card {{
+            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            border: 1px solid rgba(255, 255, 255, 0.045);
+            border-radius: 18px;
+            padding: 1.25rem 1.35rem;
+            margin-bottom: 0.95rem;
+            color: {TEXT_PRIMARY};
+            box-shadow: 8px 8px 18px {SHADOW_DARK}, -5px -5px 14px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
-        .qg-hero-preview-row {{
+        .qg-card-hover {{
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }}
+        .qg-card-hover:hover {{
+            transform: translateY(-2px);
+            box-shadow: 10px 10px 22px {SHADOW_DARK}, -6px -6px 16px #232938, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }}
+        /* Inset Neumorphic Well */
+        .qg-well {{
+            background: {SURFACE_INSET};
+            border-radius: 15px;
+            padding: 1.05rem 1.15rem;
+            box-shadow: inset 5px 5px 10px {SHADOW_DARK}, inset -4px -4px 8px #1B202B;
+        }}
+        .qg-well-row {{
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.48rem 0;
-            border-bottom: 1px solid #1C2029;
-            font-size: 0.82rem;
-            color: #9CA3AF;
+            padding: 0.52rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+            font-size: 0.84rem;
+            color: {TEXT_SECONDARY};
         }}
-        .qg-hero-preview-row:last-child {{
+        .qg-well-row:last-child {{
             border-bottom: none;
             padding-bottom: 0;
         }}
-        .qg-chip-row {{
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.45rem;
-            margin-top: 0.85rem;
-            margin-bottom: 1.05rem;
+        /* Tactile KPI Cards */
+        .qg-kpi {{
+            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            border: 1px solid rgba(255, 255, 255, 0.045);
+            border-radius: 16px;
+            padding: 1rem 1.1rem;
+            height: 100%;
+            box-shadow: 7px 7px 16px {SHADOW_DARK}, -5px -5px 12px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
-        .qg-micro-chip {{
-            background: #181C24;
-            border: 1px solid #282D38;
-            border-radius: 7px;
-            padding: 0.24rem 0.62rem;
-            font-size: 0.75rem;
-            font-weight: 500;
-            color: #D1D5DB;
+        .qg-kpi-label {{
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: {TEXT_MUTED};
+            margin-bottom: 0.28rem;
         }}
-        /* Clean Horizontal Workflow Stepper */
+        .qg-kpi-val {{
+            font-size: 1.62rem;
+            font-weight: 700;
+            color: {TEXT_PRIMARY};
+            line-height: 1.15;
+        }}
+        .qg-kpi-sub {{
+            font-size: 0.77rem;
+            color: {TEXT_SECONDARY};
+            margin-top: 0.28rem;
+        }}
+        /* Clean Tactile Stepper */
         .qg-stepper {{
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 0.55rem;
-            margin-bottom: 1.25rem;
+            gap: 0.7rem;
+            margin-bottom: 1.3rem;
         }}
         .qg-step {{
-            background: {SURFACE_CARD};
-            border: 1px solid {BORDER_HAIRLINE};
-            border-radius: 10px;
-            padding: 0.58rem 0.85rem;
+            background: {SURFACE_INSET};
+            border-radius: 13px;
+            padding: 0.62rem 0.9rem;
             display: flex;
             align-items: center;
-            gap: 0.55rem;
-            font-size: 0.82rem;
+            gap: 0.58rem;
+            font-size: 0.83rem;
             font-weight: 500;
-            color: #6B7280;
+            color: {TEXT_MUTED};
+            box-shadow: inset 4px 4px 8px {SHADOW_DARK}, inset -3px -3px 6px #1B202C;
         }}
         .qg-step-active {{
-            border-color: #363D4B;
-            background: #181C24;
-            color: #F3F4F6;
+            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            color: {TEXT_PRIMARY};
             font-weight: 600;
+            box-shadow: 6px 6px 14px {SHADOW_DARK}, -4px -4px 10px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
         .qg-step-done {{
-            border-color: rgba(16, 185, 129, 0.28);
-            background: rgba(16, 185, 129, 0.08);
-            color: #34D399;
+            background: linear-gradient(145deg, #162326, #121B1E);
+            color: #5EEAD4;
+            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 1px 0 rgba(45, 212, 191, 0.14);
         }}
         .qg-step-num {{
-            width: 21px;
-            height: 21px;
-            border-radius: 6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.72rem;
             font-weight: 600;
-            background: #1F242E;
-            color: #9CA3AF;
+            background: rgba(255, 255, 255, 0.05);
+            color: {TEXT_SECONDARY};
             flex-shrink: 0;
         }}
-        .qg-step-active .qg-step-num {{
-            background: {ACCENT_EMERALD};
-            color: #06281E;
-            font-weight: 700;
-        }}
+        .qg-step-active .qg-step-num,
         .qg-step-done .qg-step-num {{
             background: {ACCENT_EMERALD};
-            color: #06281E;
+            color: #05201D;
             font-weight: 700;
         }}
-        /* Matte Cards & KPI Surfaces */
-        .qg-card {{
-            background: {SURFACE_CARD};
-            border: 1px solid {BORDER_HAIRLINE};
-            border-radius: 12px;
-            padding: 1.15rem 1.25rem;
-            margin-bottom: 0.85rem;
-            color: {TEXT_PRIMARY};
-        }}
-        .qg-card-hover {{
-            transition: border-color 0.15s ease, background-color 0.15s ease;
-        }}
-        .qg-card-hover:hover {{
-            border-color: #343B48;
-            background: #161A22;
-        }}
-        .qg-kpi {{
-            background: {SURFACE_CARD};
-            border: 1px solid {BORDER_HAIRLINE};
-            border-radius: 12px;
-            padding: 0.95rem 1.05rem;
-            height: 100%;
-        }}
-        .qg-kpi-label {{
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #6B7280;
-            margin-bottom: 0.28rem;
-        }}
-        .qg-kpi-val {{
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: #F9FAFB;
-            line-height: 1.15;
-        }}
-        .qg-kpi-sub {{
-            font-size: 0.77rem;
-            color: #9CA3AF;
-            margin-top: 0.28rem;
-        }}
-        /* Numbered Failure Rows */
+        /* Clean List Items & Option Rows */
         .qg-problem-item {{
             display: flex;
             align-items: center;
-            gap: 0.7rem;
-            padding: 0.56rem 0.72rem;
-            border-radius: 8px;
-            background: #171B22;
-            border: 1px solid #222630;
-            margin-bottom: 0.44rem;
-            font-size: 0.85rem;
-            color: #D1D5DB;
+            gap: 0.75rem;
+            padding: 0.62rem 0.82rem;
+            border-radius: 12px;
+            background: {SURFACE_INSET};
+            margin-bottom: 0.5rem;
+            font-size: 0.86rem;
+            color: #CBD5E0;
+            box-shadow: inset 3px 3px 7px {SHADOW_DARK}, inset -2px -2px 5px #1B202C;
         }}
         .qg-problem-item:last-child {{
             margin-bottom: 0;
         }}
         .qg-problem-num {{
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.71rem;
+            font-size: 0.72rem;
             font-weight: 600;
-            color: #9CA3AF;
-            background: #20252F;
-            border: 1px solid #2D3340;
-            border-radius: 5px;
-            padding: 0.1rem 0.38rem;
-            flex-shrink: 0;
+            color: {TEXT_SECONDARY};
+            min-width: 1.3rem;
         }}
-        /* Option Rows (Worked Diagnostic & Live Preview) */
         .qg-opt {{
-            border-radius: 8px;
-            padding: 0.6rem 0.85rem;
-            margin-bottom: 0.45rem;
+            border-radius: 12px;
+            padding: 0.68rem 0.95rem;
+            margin-bottom: 0.5rem;
             font-weight: 500;
-            font-size: 0.88rem;
+            font-size: 0.89rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            box-shadow: inset 3px 3px 7px {SHADOW_DARK}, inset -2px -2px 5px #1B202C;
         }}
         .qg-opt-neutral {{
-            background: #171B22;
-            color: #E5E7EB;
-            border: 1px solid #242934;
+            background: {SURFACE_INSET};
+            color: #E2E8F0;
         }}
         .qg-opt-correct {{
-            background: rgba(16, 185, 129, 0.10);
-            color: #D1FAE5;
-            border: 1px solid rgba(16, 185, 129, 0.32);
+            background: rgba(16, 185, 129, 0.12);
+            color: #A7F3D0;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            box-shadow: 4px 4px 10px {SHADOW_DARK}, inset 0 1px 0 rgba(52, 211, 153, 0.14);
         }}
         .qg-opt-weak {{
-            background: rgba(239, 68, 68, 0.10);
-            color: #FEE2E2;
-            border: 1px solid rgba(239, 68, 68, 0.32);
+            background: rgba(239, 68, 68, 0.12);
+            color: #FECACA;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            box-shadow: 4px 4px 10px {SHADOW_DARK}, inset 0 1px 0 rgba(248, 113, 113, 0.14);
         }}
-        .qg-opt-tag {{
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.71rem;
+        .qg-opt-meta {{
+            font-size: 0.76rem;
             font-weight: 600;
-            padding: 0.14rem 0.5rem;
-            border-radius: 6px;
-            background: rgba(11, 13, 16, 0.55);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            opacity: 0.92;
         }}
-        /* Minimal Progress Bars */
+        /* Neumorphic Progress Bars */
         .qg-bar-wrap {{
-            margin-bottom: 0.6rem;
+            margin-bottom: 0.65rem;
         }}
         .qg-bar-head {{
             display: flex;
             justify-content: space-between;
-            font-size: 0.8rem;
+            font-size: 0.81rem;
             font-weight: 500;
-            color: #D1D5DB;
-            margin-bottom: 0.24rem;
+            color: #CBD5E0;
+            margin-bottom: 0.28rem;
         }}
         .qg-bar-track {{
             width: 100%;
-            height: 7px;
-            background: #1F242E;
+            height: 9px;
+            background: {SURFACE_INSET};
             border-radius: 999px;
             overflow: hidden;
+            box-shadow: inset 2px 2px 5px {SHADOW_DARK}, inset -2px -2px 4px #1B202C;
         }}
         .qg-bar-fill {{
             height: 100%;
             border-radius: 999px;
         }}
-        /* Architecture Cards & Footer Spec Strip */
+        /* Step Cards & Summary Footer */
         .qg-pipe-box {{
-            background: {SURFACE_CARD};
-            border: 1px solid {BORDER_HAIRLINE};
-            border-radius: 12px;
-            padding: 1.15rem 1.2rem;
+            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            border: 1px solid rgba(255, 255, 255, 0.045);
+            border-radius: 18px;
+            padding: 1.2rem 1.3rem;
             height: 100%;
+            box-shadow: 7px 7px 16px {SHADOW_DARK}, -5px -5px 12px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
         .qg-callout-banner {{
-            background: #11141A;
-            border: 1px solid {BORDER_HAIRLINE};
-            border-radius: 10px;
-            padding: 0.78rem 1.1rem;
-            color: #9CA3AF;
-            font-size: 0.84rem;
+            background: {SURFACE_INSET};
+            border-radius: 14px;
+            padding: 0.85rem 1.15rem;
+            color: {TEXT_SECONDARY};
+            font-size: 0.85rem;
             font-weight: 500;
             text-align: center;
-            margin-top: 0.75rem;
-            margin-bottom: 0.75rem;
+            margin-top: 0.85rem;
+            margin-bottom: 0.85rem;
+            box-shadow: inset 4px 4px 8px {SHADOW_DARK}, inset -3px -3px 7px #1B202C;
         }}
         .qg-span-chip {{
             display: inline-block;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.72rem;
+            font-size: 0.74rem;
             font-weight: 500;
-            color: #D1D5DB;
-            background: #1A1E27;
-            border: 1px solid #2B303C;
-            border-radius: 6px;
-            padding: 0.14rem 0.48rem;
+            color: #CBD5E0;
+            background: {SURFACE_INSET};
+            border-radius: 8px;
+            padding: 0.18rem 0.55rem;
             margin-right: 0.35rem;
+            box-shadow: inset 2px 2px 5px {SHADOW_DARK}, inset -1px -1px 4px #1B202C;
         }}
-        /* Native Streamlit Bordered Containers, Tabs & Buttons */
+        /* Native Streamlit Bordered Containers -> Clay/Neumorphic Surfaces */
         div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background: {SURFACE_CARD};
-            border-color: {BORDER_HAIRLINE} !important;
-            border-radius: 12px !important;
+            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            border: 1px solid rgba(255, 255, 255, 0.045) !important;
+            border-radius: 20px !important;
+            box-shadow: 9px 9px 20px {SHADOW_DARK}, -6px -6px 16px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
+        /* Neumorphic Tabs */
         .stTabs [data-baseweb="tab-list"] {{
-            gap: 0.35rem;
-            background: #11141A;
-            border: 1px solid {BORDER_HAIRLINE};
-            padding: 0.26rem;
-            border-radius: 10px;
+            gap: 0.4rem;
+            background: {SURFACE_INSET};
+            padding: 0.32rem;
+            border-radius: 14px;
+            box-shadow: inset 4px 4px 8px {SHADOW_DARK}, inset -3px -3px 6px #1B202C;
         }}
         .stTabs [data-baseweb="tab"] {{
-            border-radius: 7px;
-            padding: 0.4rem 0.95rem;
+            border-radius: 10px;
+            padding: 0.45rem 1.05rem;
             font-size: 0.86rem;
             font-weight: 500;
-            color: #9CA3AF;
+            color: {TEXT_SECONDARY};
         }}
         .stTabs [aria-selected="true"] {{
-            background: #1E232D !important;
-            color: #F9FAFB !important;
-            border: 1px solid #2D3340;
+            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT}) !important;
+            color: {TEXT_PRIMARY} !important;
+            box-shadow: 4px 4px 10px {SHADOW_DARK}, -2px -2px 6px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
+        /* Tactile Claymorphic Buttons */
         .stButton > button[kind="primary"],
         .stFormSubmitButton > button[kind="primary"],
         .stDownloadButton > button[kind="primary"] {{
-            background-color: {ACCENT_EMERALD};
-            border: 1px solid {ACCENT_EMERALD};
-            color: #052017 !important;
-            border-radius: 8px;
-            font-weight: 600;
-            transition: filter 0.15s ease;
+            background: linear-gradient(145deg, #1BC9B5, #109E8E);
+            border: none;
+            color: #05201D !important;
+            border-radius: 12px;
+            font-weight: 700;
+            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 2px 3px rgba(255, 255, 255, 0.28);
+            transition: transform 0.15s ease, filter 0.15s ease;
         }}
         .stButton > button[kind="primary"]:hover,
         .stFormSubmitButton > button[kind="primary"]:hover,
         .stDownloadButton > button[kind="primary"]:hover {{
-            filter: brightness(1.08);
+            filter: brightness(1.06);
+            transform: translateY(-1px);
         }}
         .stButton > button[kind="secondary"],
         .stDownloadButton > button[kind="secondary"] {{
-            border-radius: 8px;
-            font-weight: 500;
-            border: 1px solid #2B303B;
-            background: #181C24;
-            color: #E5E7EB !important;
+            border-radius: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: linear-gradient(145deg, #1E2330, #161A23);
+            color: {TEXT_PRIMARY} !important;
+            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            transition: transform 0.15s ease;
         }}
         .stButton > button[kind="secondary"]:hover,
         .stDownloadButton > button[kind="secondary"]:hover {{
-            border-color: #3E4554;
-            background: #1F242E;
+            transform: translateY(-1px);
         }}
         @media (max-width: 900px) {{
             .qg-stepper {{
@@ -518,15 +487,15 @@ def navigate_to(page_name: str) -> None:
 
 
 def render_workflow_stepper(current_page: str) -> None:
-    """Render a 4-stage live progress bar reflecting session completion."""
+    """Render a 4-step workflow bar reflecting session progress."""
     has_source = st.session_state.get("document_index") is not None
     has_results = len(st.session_state.get("results", [])) > 0
 
     steps = [
-        ("01", "Upload Source", has_source, current_page == "Upload Source"),
-        ("02", "Verify MCQs", has_results, current_page == "MCQ Workspace"),
-        ("03", "Inspect Report", has_results, current_page == "Verification Results"),
-        ("04", "Analytics & Export", False, current_page == "Analytics"),
+        ("1", "Upload Source", has_source, current_page == "Upload Source"),
+        ("2", "Verify MCQs", has_results, current_page == "MCQ Workspace"),
+        ("3", "Inspect Report", has_results, current_page == "Verification Results"),
+        ("4", "Analytics & Export", False, current_page == "Analytics"),
     ]
 
     html_parts = ['<div class="qg-stepper">']
@@ -552,13 +521,14 @@ def render_kpi_card(
     label: str,
     value: str,
     subtitle: str = "",
-    accent: str = BORDER_SUBTLE,
+    accent: str = ACCENT_EMERALD,
 ) -> None:
-    """Render a crisp matte KPI metric card with escaped content."""
+    """Render a tactile neumorphic KPI metric card."""
+    del accent  # Kept in signature for caller compatibility; clean uniform clay look.
     sub_html = f'<div class="qg-kpi-sub">{html.escape(subtitle)}</div>' if subtitle else ""
     st.markdown(
         f"""
-        <div class="qg-kpi" style="border-top:2px solid {accent};">
+        <div class="qg-kpi">
             <div class="qg-kpi-label">{html.escape(label)}</div>
             <div class="qg-kpi-val">{html.escape(value)}</div>
             {sub_html}
@@ -574,7 +544,7 @@ def render_score_bar(
     color: str = ACCENT_EMERALD,
     max_val: float = 100.0,
 ) -> None:
-    """Render a clean horizontal score bar normalized to max_val."""
+    """Render an inset neumorphic progress bar normalized to max_val."""
     pct = max(0.0, min(100.0, (float(score) / max_val) * 100.0 if max_val else 0.0))
     display_val = f"{score:.1f}/{max_val:.0f}" if max_val == 100.0 else f"{score:.2f}"
     st.markdown(
@@ -582,7 +552,7 @@ def render_score_bar(
         <div class="qg-bar-wrap">
             <div class="qg-bar-head">
                 <span>{html.escape(label)}</span>
-                <span class="qg-mono" style="color:#E5E7EB;">{html.escape(display_val)}</span>
+                <span class="qg-mono" style="color:#EDF2F7;">{html.escape(display_val)}</span>
             </div>
             <div class="qg-bar-track">
                 <div class="qg-bar-fill" style="width:{pct:.1f}%;background:{color};"></div>
@@ -599,18 +569,18 @@ def render_status_badge(
     bg_color: str | None = None,
     prefix: str = "",
 ) -> None:
-    """Render an accessible text-and-color pill badge."""
+    """Render a clean text-and-color status tag."""
     safe_text = html.escape(f"{prefix}{label}".strip())
     if bg_color:
         style = (
-            f"display:inline-block;padding:0.22rem 0.68rem;border-radius:6px;"
-            f"font-size:0.78rem;font-weight:600;color:{color};"
-            f"background-color:{bg_color};border:1px solid {color}40;"
+            f"display:inline-block;padding:0.24rem 0.72rem;border-radius:8px;"
+            f"font-size:0.79rem;font-weight:600;color:{color};"
+            f"background-color:{bg_color};border:1px solid {color}38;"
         )
     else:
         style = (
-            f"display:inline-block;padding:0.22rem 0.68rem;border-radius:6px;"
-            f"font-size:0.78rem;font-weight:600;color:#052017;background-color:{color};"
+            f"display:inline-block;padding:0.24rem 0.72rem;border-radius:8px;"
+            f"font-size:0.79rem;font-weight:600;color:#05201D;background-color:{color};"
         )
     st.markdown(f'<span style="{style}">{safe_text}</span>', unsafe_allow_html=True)
 
@@ -621,7 +591,7 @@ def format_grounding_status(status: str) -> tuple[str, str]:
     entry = GROUNDING_LABELS.get(normalized)
     if entry:
         return entry[0], entry[1]
-    return str(status or "Needs Human Review").replace("_", " ").title(), WARNING_AMBER
+    return str(status or "Needs Review").replace("_", " ").title(), WARNING_AMBER
 
 
 def format_grounding_badge(status: str) -> tuple[str, str, str]:
@@ -630,9 +600,9 @@ def format_grounding_badge(status: str) -> tuple[str, str, str]:
     return GROUNDING_LABELS.get(
         normalized,
         (
-            str(status or "Needs Human Review").replace("_", " ").title(),
+            str(status or "Needs Review").replace("_", " ").title(),
             "#FBBF24",
-            "rgba(245, 158, 11, 0.12)",
+            "rgba(245, 158, 11, 0.14)",
         ),
     )
 
@@ -654,33 +624,33 @@ def format_distractor_badge(classification: str) -> tuple[str, str, str]:
         (
             str(classification or "Needs Review").replace("_", " ").title(),
             "#FBBF24",
-            "rgba(245, 158, 11, 0.12)",
+            "rgba(245, 158, 11, 0.14)",
         ),
     )
 
 
 def render_active_source_banner() -> None:
-    """Display the currently indexed source or a warning if none is loaded."""
+    """Display the currently indexed source or a prompt if none is loaded."""
     summary = st.session_state.get("source_summary")
     if st.session_state.get("document_index") is None or not summary:
         st.warning(
-            "No educational source is indexed yet. Go to **Upload Source** to "
-            "process a text-based PDF or paste study material first."
+            "No source document is loaded yet. Go to **Upload Source** to process "
+            "a text-based PDF or paste study notes first."
         )
         return
 
     source_type_label = "PDF" if summary.get("source_type") == "pdf" else "Pasted Text"
-    mode_tag = "Preview Adapter" if summary.get("is_mock") else "Live Vector Engine"
+    mode_tag = "Preview Mode" if summary.get("is_mock") else "Vector Index"
     safe_name = html.escape(str(summary.get("document_name", "Untitled")))
     st.markdown(
         f"""
-        <div class="qg-card" style="border-left:3px solid {ACCENT_EMERALD};padding:0.8rem 1.05rem;">
+        <div class="qg-card" style="padding:0.85rem 1.15rem;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
                 <div>
-                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;font-weight:600;text-transform:uppercase;color:#34D399;letter-spacing:0.05em;">
-                        ● Active Source · {html.escape(source_type_label)} · {html.escape(mode_tag)}
+                    <div style="font-size:0.74rem;font-weight:600;color:#34D399;">
+                        Active Source · {html.escape(source_type_label)} · {html.escape(mode_tag)}
                     </div>
-                    <div style="font-size:0.98rem;font-weight:600;color:#F3F4F6;margin-top:0.15rem;">{safe_name}</div>
+                    <div style="font-size:0.98rem;font-weight:600;color:#EDF2F7;margin-top:0.12rem;">{safe_name}</div>
                 </div>
                 <div class="qg-span-chip">
                     {summary.get('readable_pages', 0)} sections/pages · {summary.get('chunk_count', 0)} passages
@@ -941,14 +911,13 @@ def run_mcq_verification(mcq: dict[str, Any], document_index: dict[str, Any]) ->
                 "recommendation": (
                     "Replace duplicate option with a distinct alternative."
                     if is_duplicate
-                    else "Connect Member 3 AI verification engine for full distractor scoring."
+                    else "Install requirements.txt for full embedding and NLI scoring."
                 ),
             }
         )
 
     flags = [
-        "Preview adapter active (core/verification.py not implemented yet); "
-        "factual grounding and distractor scores are pending."
+        "Preview mode active (install sentence-transformers for full AI scoring)."
     ]
     if any(d["classification"] == "duplicate" for d in distractors):
         flags.append("Duplicate option detected")
@@ -964,7 +933,7 @@ def run_mcq_verification(mcq: dict[str, Any], document_index: dict[str, Any]) ->
         "distractor_quality": None,
         "flags": flags,
         "recommendations": [
-            "Complete Member 2 retrieval and Member 3 NLI/distractor modules to generate live AI scores."
+            "Install sentence-transformers from requirements.txt to enable live vector retrieval and NLI checks."
         ],
         "needs_review": True,
         "is_mock": True,

@@ -66,14 +66,14 @@ def _render_single_mcq_tab(has_source: bool) -> None:
         t1, t2 = st.columns(2)
         with t1:
             st.button(
-                "Load Worked Example",
+                "Load worked example",
                 on_click=_prefill_sample_mcq,
                 key="prefill_example_btn",
                 use_container_width=True,
             )
         with t2:
             st.button(
-                "Clear Form",
+                "Clear form",
                 on_click=_clear_mcq_form,
                 key="clear_mcq_btn",
                 use_container_width=True,
@@ -81,7 +81,7 @@ def _render_single_mcq_tab(has_source: bool) -> None:
 
         with st.form("mcq_verification_form"):
             question = st.text_area(
-                "Question Stem",
+                "Question stem",
                 height=95,
                 placeholder="Enter the multiple-choice question...",
                 key="mcq_question_input",
@@ -96,14 +96,14 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 opt_d = st.text_input("Option D", key="mcq_opt_d")
 
             correct_index = st.radio(
-                "Marked Correct Answer (zero-based index)",
+                "Marked correct answer",
                 options=[0, 1, 2, 3],
                 format_func=lambda i: f"Option {'ABCD'[i]}",
                 horizontal=True,
                 key="mcq_correct_idx",
             )
 
-            with st.expander("Optional Declarative Claims (for NLI Grounding)"):
+            with st.expander("Optional declarative claims (for NLI grounding)"):
                 st.caption(
                     "Provide four aligned declarative statements for Options A–D, "
                     "or leave all four blank to omit `option_claims`."
@@ -114,7 +114,7 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 claim_d = st.text_input("Claim D", key="mcq_claim_d")
 
             submitted = st.form_submit_button(
-                "Verify Question →",
+                "Verify Question",
                 type="primary",
                 use_container_width=True,
                 disabled=not has_source,
@@ -147,12 +147,12 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                         result = run_mcq_verification(mcq, st.session_state["document_index"])
                     st.session_state["latest_result"] = result
                     st.session_state["results"].append(result)
-                    st.success("Verification complete! Inspect the summary card on the right.")
+                    st.success("Verification complete. Review the summary on the right.")
                 except (ValueError, RuntimeError) as exc:
                     st.error(f"Verification failed: {exc}")
 
     with preview_col:
-        st.subheader("Live Preview & Verdict")
+        st.subheader("Live preview")
         latest = st.session_state.get("latest_result")
 
         if latest is None:
@@ -168,15 +168,15 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 for idx, letter in enumerate("ABCD"):
                     text_val = html.escape(opts_preview[idx] or f"Option {letter} (empty)")
                     cls = "qg-opt-correct" if idx == idx_preview else "qg-opt-neutral"
-                    tag = '<span class="qg-opt-tag" style="color:#34D399;">Marked Correct</span>' if idx == idx_preview else ""
+                    tag = '<span class="qg-opt-meta" style="color:#34D399;">Marked correct</span>' if idx == idx_preview else ""
                     pills.append(f'<div class="qg-opt {cls}"><span>{letter}. {text_val}</span>{tag}</div>')
                 st.markdown(
                     f"""
                     <div class="qg-card">
-                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;font-weight:600;text-transform:uppercase;color:#6B7280;margin-bottom:0.4rem;">
-                            DRAFT MCQ CONTRACT
+                        <div style="font-size:0.75rem;font-weight:600;color:#718096;margin-bottom:0.4rem;">
+                            Draft MCQ
                         </div>
-                        <div style="font-weight:600;color:#F3F4F6;margin-bottom:0.75rem;">
+                        <div style="font-weight:600;color:#EDF2F7;margin-bottom:0.75rem;">
                             {html.escape(q_preview or "Enter question stem...")}
                         </div>
                         {"".join(pills)}
@@ -188,12 +188,9 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 st.markdown(
                     """
                     <div class="qg-card" style="text-align:center;padding:2.2rem 1.2rem;">
-                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
-                            VERIFICATION WORKSPACE READY
-                        </div>
-                        <div style="font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">Awaiting Question Input</div>
-                        <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
-                            Fill in a question on the left or click <strong>Load Worked Example</strong>
+                        <div style="font-weight:600;color:#EDF2F7;margin-bottom:0.4rem;">Ready to verify</div>
+                        <p style="font-size:0.86rem;color:#A0AEC0;margin:0;">
+                            Fill in a question on the left or click <strong>Load worked example</strong>
                             and submit to inspect factual grounding and distractor quality.
                         </p>
                     </div>
@@ -202,13 +199,13 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 )
         else:
             if latest.get("is_mock"):
-                st.warning("Preview Adapter Active (pending full `sentence-transformers` environment).")
+                st.warning("Preview mode active (install `sentence-transformers` for live AI scoring).")
 
             label, color, bg = format_grounding_badge(latest.get("grounding_status", ""))
             with st.container(border=True):
                 render_status_badge(label, color, bg_color=bg)
                 st.markdown(f"**{latest.get('question')}**")
-                st.caption(f"Marked Correct Answer: `{latest.get('correct_answer')}`")
+                st.caption(f"Marked correct answer: `{latest.get('correct_answer')}`")
 
                 ret_score = latest.get("retrieval_score")
                 dq_score = latest.get("distractor_quality")
@@ -223,7 +220,7 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 )
 
                 if st.button(
-                    "Open Full Verification Report →",
+                    "Open Full Report →",
                     type="primary",
                     use_container_width=True,
                     key="workspace_open_results",
@@ -328,11 +325,11 @@ def _render_batch_mcq_tab(has_source: bool) -> None:
 def render_workspace() -> None:
     """Render the MCQ input and batch verification workspace."""
     st.header("MCQ Verification Workspace")
-    st.caption("Submit single MCQs or JSON batches to audit against your active source.")
+    st.caption("Submit single MCQs or JSON batches to check against your active source.")
     render_active_source_banner()
 
     has_source = st.session_state.get("document_index") is not None
-    tab_single, tab_batch = st.tabs(["Single MCQ Editor", "Batch JSON Import"])
+    tab_single, tab_batch = st.tabs(["Single MCQ", "Batch JSON"])
 
     with tab_single:
         _render_single_mcq_tab(has_source)

@@ -15,10 +15,6 @@ import streamlit as st
 from ui.components import (
     ACCENT_BLUE,
     ACCENT_EMERALD,
-    BORDER_SUBTLE,
-    ERROR_RED,
-    SUCCESS_GREEN,
-    WARNING_AMBER,
     format_grounding_status,
     navigate_to,
     render_active_source_banner,
@@ -40,9 +36,9 @@ def _to_json_safe(value: Any) -> Any:
 
 def render_analytics() -> None:
     """Render quiz-level analytics metrics, charts, and CSV/JSON exports."""
-    st.header("Quiz Analytics & Report Exports")
+    st.header("Quiz Analytics & Exports")
     st.caption(
-        "Aggregate session verification results and export audit-ready JSON or CSV reports."
+        "Review aggregate verification results and export JSON or CSV reports."
     )
     render_active_source_banner()
 
@@ -51,15 +47,12 @@ def render_analytics() -> None:
         st.markdown(
             """
             <div class="qg-card" style="text-align:center;padding:2.4rem 1.5rem;">
-                <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
-                    TELEMETRY IDLE
+                <div style="font-size:1.05rem;font-weight:600;color:#EDF2F7;margin-bottom:0.4rem;">
+                    No analytics data yet
                 </div>
-                <div style="font-size:1.05rem;font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">
-                    No Analytics Data Yet
-                </div>
-                <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
+                <p style="font-size:0.87rem;color:#A0AEC0;margin:0;">
                     Verify one or more MCQs in <strong>MCQ Workspace</strong> to populate
-                    quiz-wide metrics, distributions, and downloadable reports.
+                    summary metrics, charts, and downloadable reports.
                 </p>
             </div>
             """,
@@ -102,11 +95,11 @@ def render_analytics() -> None:
 
     k1, k2, k3 = st.columns(3, gap="medium")
     with k1:
-        render_kpi_card("Total Verified MCQs", str(total_mcqs), "Current active source", BORDER_SUBTLE)
+        render_kpi_card("Total Verified MCQs", str(total_mcqs), "Current active source")
     with k2:
-        render_kpi_card("Supported", str(supported_count), "Backed by retrieved passage", SUCCESS_GREEN)
+        render_kpi_card("Supported", str(supported_count), "Backed by retrieved passage")
     with k3:
-        render_kpi_card("Contradicted", str(contradicted_count), "Conflicts with source", ERROR_RED)
+        render_kpi_card("Contradicted", str(contradicted_count), "Conflicts with source")
 
     st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
 
@@ -116,21 +109,18 @@ def render_analytics() -> None:
             "Needs Review",
             str(review_count),
             "May overlap with supported MCQs",
-            WARNING_AMBER,
         )
     with k5:
         render_kpi_card(
             "Weak / Duplicate Options",
             f"{weak_distractors} / {duplicate_options}",
             "Weak distractors / Duplicates",
-            ERROR_RED,
         )
     with k6:
         render_kpi_card(
             "Mean Heuristic Quality",
             mean_quality,
             "0–100 heuristic (not accuracy)",
-            ACCENT_EMERALD,
         )
 
     st.divider()
@@ -157,7 +147,7 @@ def render_analytics() -> None:
             else:
                 st.info("No distractor classifications recorded yet.")
 
-    st.subheader("Verification Audit Table")
+    st.subheader("Verification Summary Table")
     summary_rows = []
     for r in results:
         summary_rows.append(
@@ -177,9 +167,9 @@ def render_analytics() -> None:
 
     st.divider()
     with st.container(border=True):
-        st.subheader("Export Verification Reports")
+        st.subheader("Export Reports")
         st.caption(
-            "JSON preserves nested evidence & distractor scores (without NumPy embeddings). "
+            "JSON preserves nested evidence and distractor scores (without NumPy embeddings). "
             "CSV provides a spreadsheet-safe flat summary."
         )
 
