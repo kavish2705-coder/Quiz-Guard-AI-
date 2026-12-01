@@ -13,10 +13,10 @@ import pandas as pd
 import streamlit as st
 
 from ui.components import (
+    ACCENT_EMERALD,
+    BORDER_SUBTLE,
     ERROR_RED,
-    ROYAL_BLUE,
     SUCCESS_GREEN,
-    TEAL_ACCENT,
     WARNING_AMBER,
     format_distractor_badge,
     format_grounding_badge,
@@ -40,11 +40,11 @@ def _score_color(score: float | None) -> str:
 
 
 def render_single_result(result: dict[str, Any]) -> None:
-    """Render a complete futuristic HUD verification report for a single MCQ."""
+    """Render a clean, production-grade verification report for a single MCQ."""
     if result.get("is_mock"):
         st.warning(
             "Preview Mode: This report comes from the UI preview adapter while Member 2/3 "
-            "backend engines are pending. No real NLI or embedding accuracy is claimed."
+            "backend engines or `sentence-transformers` are pending. No real NLI accuracy is claimed."
         )
 
     if result.get("needs_review"):
@@ -63,23 +63,23 @@ def render_single_result(result: dict[str, Any]) -> None:
 
     st.markdown(
         f"""
-        <div class="qg-card" style="border-left:5px solid {status_color};background:linear-gradient(120deg,rgba(13,21,40,0.92) 0%,{status_bg} 100%);">
+        <div class="qg-card" style="border-left:3px solid {status_color};">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.75rem;">
                 <div style="flex:1;min-width:260px;">
                     <span class="qg-span-chip">ID: {safe_qid}</span>
-                    <h3 style="margin:0.45rem 0 0.5rem 0;color:#F8FAFC;">{safe_q}</h3>
-                    <div style="font-size:0.9rem;color:#CBD5E1;">
+                    <h3 style="margin:0.45rem 0 0.5rem 0;color:#F3F4F6;">{safe_q}</h3>
+                    <div style="font-size:0.88rem;color:#9CA3AF;">
                         Marked Correct Answer:
-                        <strong style="color:#67E8F9;background:rgba(6,182,212,0.16);border:1px solid rgba(34,211,238,0.35);padding:0.16rem 0.6rem;border-radius:7px;">
+                        <strong style="color:#F3F4F6;background:#1C2029;border:1px solid #2C323E;padding:0.15rem 0.55rem;border-radius:6px;">
                             {safe_ans}
                         </strong>
                     </div>
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.71rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#94A3B8;margin-bottom:0.35rem;">
+                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.69rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#6B7280;margin-bottom:0.3rem;">
                         FACTUAL GROUNDING
                     </div>
-                    <span style="display:inline-block;padding:0.36rem 0.92rem;border-radius:999px;font-size:0.84rem;font-weight:700;color:{status_color};background:{status_bg};border:1px solid {status_color}66;">
+                    <span style="display:inline-block;padding:0.28rem 0.78rem;border-radius:6px;font-size:0.82rem;font-weight:600;color:{status_color};background:{status_bg};border:1px solid {status_color}45;">
                         {html.escape(status_label)}
                     </span>
                 </div>
@@ -98,7 +98,7 @@ def render_single_result(result: dict[str, Any]) -> None:
             "Retrieval Relevance",
             f"{retrieval_score:.2f}" if isinstance(retrieval_score, (int, float)) else "N/A",
             "Topic match only — not factual proof",
-            TEAL_ACCENT,
+            BORDER_SUBTLE,
         )
     with k2:
         render_kpi_card(
@@ -126,9 +126,9 @@ def render_single_result(result: dict[str, Any]) -> None:
         if not evidence:
             st.markdown(
                 """
-                <div class="qg-card" style="border-left:4px solid #F59E0B;">
-                    <div style="font-weight:700;color:#FBBF24;margin-bottom:0.25rem;">No Supporting Passages Retrieved</div>
-                    <div style="font-size:0.86rem;color:#CBD5E1;">
+                <div class="qg-card" style="border-left:3px solid #F59E0B;">
+                    <div style="font-weight:600;color:#FBBF24;margin-bottom:0.25rem;">No Supporting Passages Retrieved</div>
+                    <div style="font-size:0.85rem;color:#9CA3AF;">
                         Verify that the uploaded source covers this concept or confirm Member 2's
                         semantic retrieval module is connected.
                     </div>
@@ -149,7 +149,7 @@ def render_single_result(result: dict[str, Any]) -> None:
                         unsafe_allow_html=True,
                     )
                     if isinstance(sim, (int, float)):
-                        render_score_bar("Passage Relevance", sim, color=TEAL_ACCENT, max_val=1.0)
+                        render_score_bar("Passage Relevance", sim, color=ACCENT_EMERALD, max_val=1.0)
                     st.text(passage.get("text", ""))
 
     with dist_col:
@@ -226,7 +226,7 @@ def render_single_result(result: dict[str, Any]) -> None:
                 for rec in recommendations:
                     st.markdown(
                         f"""
-                        <div class="qg-card" style="border-left:4px solid {ROYAL_BLUE};padding:0.8rem 1rem;color:#E2E8F0;">
+                        <div class="qg-card" style="border-left:3px solid {ACCENT_EMERALD};padding:0.75rem 0.95rem;color:#D1D5DB;">
                             {html.escape(str(rec))}
                         </div>
                         """,
@@ -247,13 +247,13 @@ def render_results() -> None:
         st.markdown(
             """
             <div class="qg-card" style="text-align:center;padding:2.4rem 1.5rem;">
-                <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#22D3EE;font-weight:700;margin-bottom:0.4rem;">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
                     NO VERIFICATION PAYLOAD
                 </div>
-                <div style="font-size:1.12rem;font-weight:700;color:#F8FAFC;margin-bottom:0.4rem;">
+                <div style="font-size:1.05rem;font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">
                     No Verification Reports Yet
                 </div>
-                <p style="font-size:0.9rem;color:#94A3B8;margin:0;">
+                <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
                     Submit an MCQ in <strong>MCQ Workspace</strong> to inspect its supporting passages
                     and distractor scores here.
                 </p>

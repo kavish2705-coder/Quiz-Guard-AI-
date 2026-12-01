@@ -45,8 +45,11 @@ with st.sidebar:
     st.markdown(
         """
         <div class="qg-sidebar-brand">
-            <div class="qg-sidebar-title">🛡️ QUIZGUARD AI</div>
-            <div class="qg-sidebar-sub"><span class="qg-pulse-dot"></span>NEURAL AUDIT CONSOLE</div>
+            <div>
+                <div class="qg-sidebar-title">QuizGuard AI</div>
+                <div class="qg-sidebar-sub">Neural Audit Console</div>
+            </div>
+            <span class="qg-version-pill">v1.0</span>
         </div>
         """,
         unsafe_allow_html=True,
@@ -77,32 +80,38 @@ with st.sidebar:
         passages = summary.get("chunk_count", 0)
         mode_txt = "Preview Adapter" if summary.get("is_mock") else "Live Vector Index"
         status_html = (
-            f'<span style="color:#34D399;font-weight:700;font-family:JetBrains Mono,monospace;font-size:0.76rem;">'
-            f'● SOURCE INDEXED</span><br/>'
-            f'<span style="font-weight:700;color:#F8FAFC;">{html.escape(str(source_name or ""))}</span><br/>'
-            f'<span style="color:#94A3B8;font-size:0.77rem;">'
+            f'<span style="color:#34D399;font-weight:600;font-size:0.78rem;">'
+            f'● Source Ready</span><br/>'
+            f'<span style="font-weight:600;color:#F3F4F6;">{html.escape(str(source_name or ""))}</span><br/>'
+            f'<span style="color:#6B7280;font-size:0.75rem;">'
             f'{passages} passages · {html.escape(mode_txt)}</span>'
         )
+        engine_label = "Local Engine · Active"
     else:
         status_html = (
-            '<span style="color:#FBBF24;font-weight:700;font-family:JetBrains Mono,monospace;font-size:0.76rem;">'
-            '○ STANDBY // NO SOURCE</span><br/>'
-            '<span style="color:#94A3B8;font-size:0.77rem;">'
+            '<span style="color:#FBBF24;font-weight:600;font-size:0.78rem;">'
+            '● Standby // No Source</span><br/>'
+            '<span style="color:#6B7280;font-size:0.75rem;">'
             'Upload PDF or paste text</span>'
         )
+        engine_label = "Local Engine · Ready"
 
     st.markdown(
         f"""
         <div class="qg-sidebar-stat">
             {status_html}
-            <hr style="border-color:rgba(56,189,248,0.18);margin:0.6rem 0;"/>
-            <span style="color:#CBD5E1;">Verified MCQs: <strong style="color:#22D3EE;">{results_count}</strong></span>
+            <hr style="border-color:#1F242E;margin:0.6rem 0;"/>
+            <div style="display:flex;justify-content:space-between;color:#9CA3AF;font-size:0.78rem;">
+                <span>Verified MCQs:</span>
+                <strong style="color:#F3F4F6;">{results_count}</strong>
+            </div>
+            <div style="color:#6B7280;font-size:0.73rem;margin-top:0.2rem;">{engine_label}</div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.expander("Mission Workflow"):
+    with st.expander("Workflow Guide"):
         st.markdown(
             "1. **Upload Source:** PDF (≤10 MB) or pasted text\n"
             "2. **Verify MCQs:** Single form or JSON batch\n"
