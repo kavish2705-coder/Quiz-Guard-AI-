@@ -26,19 +26,19 @@ PAGES = [
     "About",
 ]
 
-# Dark Neumorphic / Claymorphic Palette
-BG_CANVAS = "#161922"
-BG_SIDEBAR = "#13161E"
-SURFACE_RAISED_TOP = "#1C202B"
-SURFACE_RAISED_BOT = "#141720"
-SURFACE_INSET = "#11141B"
-SHADOW_DARK = "#0C0E13"
-SHADOW_LIGHT = "#202533"
-TEXT_PRIMARY = "#EDF2F7"
-TEXT_SECONDARY = "#A0AEC0"
-TEXT_MUTED = "#718096"
+# Matte Carbon-Zinc Palette with Subtle Micro-Morphism
+BG_CANVAS = "#0B0D10"
+BG_SIDEBAR = "#090B0E"
+SURFACE_RAISED_TOP = "#161920"
+SURFACE_RAISED_BOT = "#12151B"
+SURFACE_INSET = "#0E1117"
+BORDER_HAIRLINE = "#232730"
+BORDER_INSET = "#1E222B"
+TEXT_PRIMARY = "#F3F4F6"
+TEXT_SECONDARY = "#9CA3AF"
+TEXT_MUTED = "#6B7280"
 
-ACCENT_EMERALD = "#14B8A6"
+ACCENT_EMERALD = "#10B981"
 ACCENT_BLUE = "#3B82F6"
 ACCENT_AMBER = "#F59E0B"
 ACCENT_RED = "#EF4444"
@@ -49,8 +49,8 @@ NAVY_MID = SURFACE_RAISED_TOP
 ROYAL_BLUE = ACCENT_BLUE
 TEAL_ACCENT = ACCENT_EMERALD
 TEAL_DEEP = ACCENT_EMERALD
-VIOLET_ACCENT = "#718096"
-BORDER_SUBTLE = "#262B38"
+VIOLET_ACCENT = "#6B7280"
+BORDER_SUBTLE = "#2B303B"
 SUCCESS_GREEN = "#10B981"
 WARNING_AMBER = ACCENT_AMBER
 ERROR_RED = ACCENT_RED
@@ -74,13 +74,13 @@ DISTRACTOR_LABELS: dict[str, tuple[str, str, str]] = {
 
 
 def inject_custom_css() -> None:
-    """Inject clean dark neumorphic & claymorphic styling without decorative clutter."""
+    """Inject clean matte carbon-zinc styling with subtle surface morphism."""
     st.markdown(
         f"""
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-        /* Soft Slate Canvas */
+        /* Clean Matte Canvas */
         .stApp {{
             background-color: {BG_CANVAS};
             color: {TEXT_PRIMARY};
@@ -98,84 +98,86 @@ def inject_custom_css() -> None:
             font-weight: 600;
         }}
         p, li, label, span {{
-            color: #CBD5E0;
+            color: #D1D5DB;
         }}
         code, .qg-mono {{
             font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
         }}
-        /* Clean Header */
+        /* Translucent Header */
         header[data-testid="stHeader"] {{
-            background: rgba(22, 25, 34, 0.88);
+            background: rgba(11, 13, 16, 0.88);
             backdrop-filter: blur(8px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            border-bottom: 1px solid {BORDER_HAIRLINE};
         }}
-        /* Tactile Sidebar */
+        /* Left Sidebar Rail */
         section[data-testid="stSidebar"] {{
             background-color: {BG_SIDEBAR};
-            box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.04);
+            border-right: 1px solid {BORDER_HAIRLINE};
         }}
         section[data-testid="stSidebar"] * {{
-            color: #CBD5E0;
+            color: #D1D5DB;
         }}
         section[data-testid="stSidebar"] .stRadio > div {{
-            gap: 0.38rem;
+            gap: 0.25rem;
         }}
         section[data-testid="stSidebar"] .stRadio label {{
             background: transparent;
             border: 1px solid transparent;
-            border-radius: 12px;
-            padding: 0.5rem 0.8rem;
+            border-radius: 9px;
+            padding: 0.45rem 0.75rem;
             font-size: 0.88rem;
             font-weight: 500;
             color: {TEXT_SECONDARY};
-            transition: all 0.16s ease;
+            transition: all 0.15s ease;
         }}
         section[data-testid="stSidebar"] .stRadio label:hover {{
             background: rgba(255, 255, 255, 0.03);
             color: {TEXT_PRIMARY};
         }}
         section[data-testid="stSidebar"] .stRadio label:has(input:checked) {{
-            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            background: linear-gradient(180deg, #1B1F28 0%, #151820 100%);
+            border: 1px solid #2A303C;
             color: {TEXT_PRIMARY} !important;
             font-weight: 600;
-            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }}
         .qg-sidebar-brand {{
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0.35rem 0.25rem 0.9rem 0.25rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            margin-bottom: 0.9rem;
+            padding: 0.35rem 0.25rem 0.85rem 0.25rem;
+            border-bottom: 1px solid {BORDER_HAIRLINE};
+            margin-bottom: 0.85rem;
         }}
         .qg-sidebar-title {{
-            font-size: 1.02rem;
+            font-size: 1rem;
             font-weight: 700;
             color: {TEXT_PRIMARY} !important;
             letter-spacing: -0.01em;
         }}
         .qg-sidebar-sub {{
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             color: {TEXT_MUTED} !important;
             margin-top: 0.12rem;
         }}
         .qg-sidebar-stat {{
             background: {SURFACE_INSET};
-            border-radius: 14px;
-            padding: 0.85rem 0.95rem;
-            margin-top: 0.6rem;
-            font-size: 0.82rem;
-            box-shadow: inset 4px 4px 9px {SHADOW_DARK}, inset -3px -3px 7px #1B202C;
+            border: 1px solid {BORDER_INSET};
+            border-radius: 11px;
+            padding: 0.8rem 0.9rem;
+            margin-top: 0.55rem;
+            font-size: 0.81rem;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.32);
         }}
-        /* Raised Clay/Neu Cards */
+        /* Raised Cards — Subtle Micro-Morphism */
         .qg-card {{
-            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
-            border: 1px solid rgba(255, 255, 255, 0.045);
-            border-radius: 18px;
+            background: linear-gradient(180deg, {SURFACE_RAISED_TOP} 0%, {SURFACE_RAISED_BOT} 100%);
+            border: 1px solid {BORDER_HAIRLINE};
+            border-radius: 14px;
             padding: 1.3rem 1.4rem;
             margin-bottom: 0.95rem;
             color: {TEXT_PRIMARY};
-            box-shadow: 8px 8px 18px {SHADOW_DARK}, -5px -5px 14px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.045);
         }}
         .qg-card-eq {{
             min-height: 368px;
@@ -184,47 +186,49 @@ def inject_custom_css() -> None:
             justify-content: space-between;
         }}
         .qg-card-hover {{
-            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         }}
         .qg-card-hover:hover {{
-            transform: translateY(-2px);
-            box-shadow: 10px 10px 22px {SHADOW_DARK}, -6px -6px 16px #232938, inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            transform: translateY(-1px);
+            border-color: #323846;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
-        /* Inset Neumorphic Well */
+        /* Inset Well */
         .qg-well {{
             background: {SURFACE_INSET};
-            border-radius: 15px;
-            padding: 1.05rem 1.15rem;
-            box-shadow: inset 5px 5px 10px {SHADOW_DARK}, inset -4px -4px 8px #1B202B;
+            border: 1px solid {BORDER_INSET};
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35);
         }}
         .qg-well-row {{
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.52rem 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.045);
-            font-size: 0.84rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #1B1F28;
+            font-size: 0.83rem;
             color: {TEXT_SECONDARY};
         }}
         .qg-well-row:last-child {{
             border-bottom: none;
             padding-bottom: 0;
         }}
-        /* Tactile KPI Cards — uniform height & shape */
+        /* Uniform KPI Cards */
         .qg-kpi {{
-            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
-            border: 1px solid rgba(255, 255, 255, 0.045);
-            border-radius: 16px;
+            background: linear-gradient(180deg, {SURFACE_RAISED_TOP} 0%, {SURFACE_RAISED_BOT} 100%);
+            border: 1px solid {BORDER_HAIRLINE};
+            border-radius: 14px;
             padding: 1.05rem 1.15rem;
             min-height: 124px;
             height: 100%;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            box-shadow: 7px 7px 16px {SHADOW_DARK}, -5px -5px 12px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.045);
         }}
         .qg-kpi-label {{
-            font-size: 0.75rem;
+            font-size: 0.74rem;
             font-weight: 600;
             color: {TEXT_MUTED};
             margin-bottom: 0.25rem;
@@ -240,132 +244,138 @@ def inject_custom_css() -> None:
             color: {TEXT_SECONDARY};
             margin-top: 0.35rem;
         }}
-        /* Clean Tactile Stepper — uniform pills */
+        /* Uniform Workflow Stepper */
         .qg-stepper {{
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 0.8rem;
+            gap: 0.75rem;
             margin-top: 0.35rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1.45rem;
         }}
         .qg-step {{
             background: {SURFACE_INSET};
-            border-radius: 14px;
-            padding: 0.7rem 0.95rem;
+            border: 1px solid {BORDER_INSET};
+            border-radius: 11px;
+            padding: 0.65rem 0.9rem;
             min-height: 50px;
             display: flex;
             align-items: center;
-            gap: 0.62rem;
-            font-size: 0.84rem;
+            gap: 0.6rem;
+            font-size: 0.83rem;
             font-weight: 500;
             color: {TEXT_MUTED};
-            box-shadow: inset 4px 4px 8px {SHADOW_DARK}, inset -3px -3px 6px #1B202C;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
         }}
         .qg-step-active {{
-            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
+            background: linear-gradient(180deg, #1B1F29 0%, #151821 100%);
+            border-color: #2E3442;
             color: {TEXT_PRIMARY};
             font-weight: 600;
-            box-shadow: 6px 6px 14px {SHADOW_DARK}, -4px -4px 10px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }}
         .qg-step-done {{
-            background: linear-gradient(145deg, #162326, #121B1E);
-            color: #5EEAD4;
-            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 1px 0 rgba(45, 212, 191, 0.14);
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.26);
+            color: #34D399;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(52, 211, 153, 0.08);
         }}
         .qg-step-num {{
             width: 22px;
             height: 22px;
-            border-radius: 7px;
+            border-radius: 6px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-family: 'JetBrains Mono', monospace;
             font-size: 0.72rem;
             font-weight: 600;
-            background: rgba(255, 255, 255, 0.05);
+            background: #1B1F28;
             color: {TEXT_SECONDARY};
             flex-shrink: 0;
         }}
         .qg-step-active .qg-step-num,
         .qg-step-done .qg-step-num {{
             background: {ACCENT_EMERALD};
-            color: #05201D;
+            color: #052017;
             font-weight: 700;
         }}
         /* Clean List Items & Option Rows */
         .qg-problem-item {{
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            padding: 0.62rem 0.82rem;
-            border-radius: 12px;
+            gap: 0.72rem;
+            padding: 0.58rem 0.78rem;
+            border-radius: 10px;
             background: {SURFACE_INSET};
-            margin-bottom: 0.5rem;
-            font-size: 0.86rem;
-            color: #CBD5E0;
-            box-shadow: inset 3px 3px 7px {SHADOW_DARK}, inset -2px -2px 5px #1B202C;
+            border: 1px solid {BORDER_INSET};
+            margin-bottom: 0.48rem;
+            font-size: 0.85rem;
+            color: #D1D5DB;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
         }}
         .qg-problem-item:last-child {{
             margin-bottom: 0;
         }}
         .qg-problem-num {{
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.72rem;
+            font-size: 0.71rem;
             font-weight: 600;
             color: {TEXT_SECONDARY};
-            min-width: 1.3rem;
+            min-width: 1.25rem;
         }}
         .qg-opt {{
-            border-radius: 12px;
-            padding: 0.68rem 0.95rem;
-            margin-bottom: 0.5rem;
+            border-radius: 10px;
+            padding: 0.64rem 0.9rem;
+            margin-bottom: 0.48rem;
             font-weight: 500;
-            font-size: 0.89rem;
+            font-size: 0.88rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: inset 3px 3px 7px {SHADOW_DARK}, inset -2px -2px 5px #1B202C;
         }}
         .qg-opt-neutral {{
             background: {SURFACE_INSET};
-            color: #E2E8F0;
+            border: 1px solid {BORDER_INSET};
+            color: #E5E7EB;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
         }}
         .qg-opt-correct {{
-            background: rgba(16, 185, 129, 0.12);
-            color: #A7F3D0;
-            border: 1px solid rgba(16, 185, 129, 0.25);
-            box-shadow: 4px 4px 10px {SHADOW_DARK}, inset 0 1px 0 rgba(52, 211, 153, 0.14);
+            background: rgba(16, 185, 129, 0.10);
+            color: #D1FAE5;
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(52, 211, 153, 0.08);
         }}
         .qg-opt-weak {{
-            background: rgba(239, 68, 68, 0.12);
-            color: #FECACA;
-            border: 1px solid rgba(239, 68, 68, 0.25);
-            box-shadow: 4px 4px 10px {SHADOW_DARK}, inset 0 1px 0 rgba(248, 113, 113, 0.14);
+            background: rgba(239, 68, 68, 0.10);
+            color: #FEE2E2;
+            border: 1px solid rgba(239, 68, 68, 0.28);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(248, 113, 113, 0.08);
         }}
         .qg-opt-meta {{
             font-size: 0.76rem;
             font-weight: 600;
             opacity: 0.92;
         }}
-        /* Neumorphic Progress Bars */
+        /* Subtle Inset Progress Bars */
         .qg-bar-wrap {{
-            margin-bottom: 0.65rem;
+            margin-bottom: 0.62rem;
         }}
         .qg-bar-head {{
             display: flex;
             justify-content: space-between;
             font-size: 0.81rem;
             font-weight: 500;
-            color: #CBD5E0;
-            margin-bottom: 0.28rem;
+            color: #D1D5DB;
+            margin-bottom: 0.26rem;
         }}
         .qg-bar-track {{
             width: 100%;
-            height: 9px;
+            height: 8px;
             background: {SURFACE_INSET};
+            border: 1px solid {BORDER_INSET};
             border-radius: 999px;
             overflow: hidden;
-            box-shadow: inset 2px 2px 5px {SHADOW_DARK}, inset -2px -2px 4px #1B202C;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
         }}
         .qg-bar-fill {{
             height: 100%;
@@ -373,79 +383,82 @@ def inject_custom_css() -> None:
         }}
         /* Step Cards & Summary Footer */
         .qg-pipe-box {{
-            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
-            border: 1px solid rgba(255, 255, 255, 0.045);
-            border-radius: 18px;
-            padding: 1.3rem 1.35rem;
+            background: linear-gradient(180deg, {SURFACE_RAISED_TOP} 0%, {SURFACE_RAISED_BOT} 100%);
+            border: 1px solid {BORDER_HAIRLINE};
+            border-radius: 14px;
+            padding: 1.25rem 1.35rem;
             min-height: 162px;
             height: 100%;
             display: flex;
             flex-direction: column;
             justify-content: flex-start;
-            box-shadow: 7px 7px 16px {SHADOW_DARK}, -5px -5px 12px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.045);
         }}
         .qg-callout-banner {{
             background: {SURFACE_INSET};
-            border-radius: 14px;
-            padding: 0.85rem 1.15rem;
+            border: 1px solid {BORDER_INSET};
+            border-radius: 11px;
+            padding: 0.82rem 1.15rem;
             color: {TEXT_SECONDARY};
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 500;
             text-align: center;
-            margin-top: 0.85rem;
-            margin-bottom: 0.85rem;
-            box-shadow: inset 4px 4px 8px {SHADOW_DARK}, inset -3px -3px 7px #1B202C;
+            margin-top: 0.8rem;
+            margin-bottom: 0.8rem;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
         }}
         .qg-span-chip {{
             display: inline-block;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.74rem;
+            font-size: 0.73rem;
             font-weight: 500;
-            color: #CBD5E0;
+            color: #D1D5DB;
             background: {SURFACE_INSET};
-            border-radius: 8px;
-            padding: 0.18rem 0.55rem;
+            border: 1px solid {BORDER_HAIRLINE};
+            border-radius: 7px;
+            padding: 0.16rem 0.5rem;
             margin-right: 0.35rem;
-            box-shadow: inset 2px 2px 5px {SHADOW_DARK}, inset -1px -1px 4px #1B202C;
         }}
-        /* Native Streamlit Bordered Containers -> Clay/Neumorphic Surfaces */
+        /* Native Streamlit Bordered Containers -> Subtle Micro-Morph Surfaces */
         div[data-testid="stVerticalBlockBorderWrapper"] {{
-            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
-            border: 1px solid rgba(255, 255, 255, 0.045) !important;
-            border-radius: 20px !important;
-            box-shadow: 9px 9px 20px {SHADOW_DARK}, -6px -6px 16px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            background: linear-gradient(180deg, {SURFACE_RAISED_TOP} 0%, {SURFACE_RAISED_BOT} 100%);
+            border: 1px solid {BORDER_HAIRLINE} !important;
+            border-radius: 14px !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.045);
         }}
-        /* Neumorphic Tabs */
+        /* Clean Tabs */
         .stTabs [data-baseweb="tab-list"] {{
-            gap: 0.4rem;
+            gap: 0.35rem;
             background: {SURFACE_INSET};
-            padding: 0.32rem;
-            border-radius: 14px;
-            box-shadow: inset 4px 4px 8px {SHADOW_DARK}, inset -3px -3px 6px #1B202C;
+            border: 1px solid {BORDER_INSET};
+            padding: 0.28rem;
+            border-radius: 11px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
         }}
         .stTabs [data-baseweb="tab"] {{
-            border-radius: 10px;
-            padding: 0.45rem 1.05rem;
+            border-radius: 8px;
+            padding: 0.42rem 1rem;
             font-size: 0.86rem;
             font-weight: 500;
             color: {TEXT_SECONDARY};
         }}
         .stTabs [aria-selected="true"] {{
-            background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT}) !important;
+            background: linear-gradient(180deg, #1C202A 0%, #151921 100%) !important;
             color: {TEXT_PRIMARY} !important;
-            box-shadow: 4px 4px 10px {SHADOW_DARK}, -2px -2px 6px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            border: 1px solid #2A303C;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.05);
         }}
-        /* Tactile Claymorphic Buttons */
+        /* Restrained Micro-Bevel Buttons */
         .stButton > button[kind="primary"],
         .stFormSubmitButton > button[kind="primary"],
         .stDownloadButton > button[kind="primary"] {{
-            background: linear-gradient(145deg, #1BC9B5, #109E8E);
-            border: none;
-            color: #05201D !important;
-            border-radius: 12px;
-            font-weight: 700;
-            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 2px 3px rgba(255, 255, 255, 0.28);
-            transition: transform 0.15s ease, filter 0.15s ease;
+            background: linear-gradient(180deg, #12C48B 0%, #0EA472 100%);
+            border: 1px solid rgba(52, 211, 153, 0.25);
+            color: #052017 !important;
+            border-radius: 9px;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            transition: filter 0.15s ease, transform 0.15s ease;
         }}
         .stButton > button[kind="primary"]:hover,
         .stFormSubmitButton > button[kind="primary"]:hover,
@@ -455,16 +468,17 @@ def inject_custom_css() -> None:
         }}
         .stButton > button[kind="secondary"],
         .stDownloadButton > button[kind="secondary"] {{
-            border-radius: 12px;
-            font-weight: 600;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            background: linear-gradient(145deg, #1E2330, #161A23);
+            border-radius: 9px;
+            font-weight: 500;
+            border: 1px solid #282D38;
+            background: linear-gradient(180deg, #1B1F28 0%, #151820 100%);
             color: {TEXT_PRIMARY} !important;
-            box-shadow: 5px 5px 12px {SHADOW_DARK}, -3px -3px 8px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
-            transition: transform 0.15s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            transition: border-color 0.15s ease, transform 0.15s ease;
         }}
         .stButton > button[kind="secondary"]:hover,
         .stDownloadButton > button[kind="secondary"]:hover {{
+            border-color: #373E4D;
             transform: translateY(-1px);
         }}
         @media (max-width: 900px) {{
