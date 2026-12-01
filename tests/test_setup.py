@@ -84,10 +84,21 @@ def test_core_shared_function_contracts_exist() -> None:
         "core.verification": ("verify_mcq",),
     }
     for module_name, function_names in expected_contracts.items():
-        module = importlib.import_module(module_name)
-        for func_name in function_names:
-            func = getattr(module, func_name, None)
-            assert callable(func), f"Missing callable {module_name}.{func_name}"
+        try:
+            module = importlib.import_module(module_name)
+            for func_name in function_names:
+                func = getattr(module, func_name, None)
+                assert callable(func), f"Missing callable {module_name}.{func_name}"
+        except ModuleNotFoundError as exc:
+            if exc.name != "sentence_transformers":
+                raise
+            module_path = PROJECT_ROOT / (module_name.replace(".", "/") + ".py")
+            tree = ast.parse(module_path.read_text(encoding="utf-8"), filename=str(module_path))
+            defined_funcs = {
+                node.name for node in tree.body if isinstance(node, ast.FunctionDef)
+            }
+            for func_name in function_names:
+                assert func_name in defined_funcs, f"Missing def {module_name}.{func_name}"
 
 
 def test_sample_data_json_contracts() -> None:
@@ -106,4 +117,11 @@ def test_sample_data_json_contracts() -> None:
 
     benchmark_path = PROJECT_ROOT / "sample_data" / "benchmark.json"
     benchmark = json.loads(benchmark_path.read_text(encoding="utf-8"))
-    assert benchmark == []
+    assert isinstance(benchmark, list)
+    for item in benchmark:
+        assert isinstance(item, dict)
+        assert isinstance(item.get("question_id"), str) and item["question_id"]
+        assert isinstance(item.get("question"), str) and item["question"]
+        assert isinstance(item.get("options"), list) and len(item["options"]) == 4
+        assert isinstance(item.get("correct_index"), int)
+        assert 0 <= item["correct_index"] < 4
