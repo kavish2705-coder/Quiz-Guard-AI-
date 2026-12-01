@@ -11,10 +11,9 @@ import html
 import streamlit as st
 
 from ui.components import (
+    ACCENT_EMERALD,
+    BORDER_SUBTLE,
     MAX_UPLOAD_MB,
-    ROYAL_BLUE,
-    SUCCESS_GREEN,
-    TEAL_ACCENT,
     navigate_to,
     process_pasted_source,
     process_pdf_source,
@@ -38,7 +37,7 @@ def render_upload() -> None:
 
     with left_col:
         with st.container(border=True):
-            st.subheader("01 · Select Source Input")
+            st.subheader("1. Select Source Input")
             mode = st.radio(
                 "Source type",
                 options=["PDF Upload", "Pasted Text"],
@@ -57,7 +56,7 @@ def render_upload() -> None:
                     render_score_bar(
                         f"File Size: {uploaded_file.name}",
                         min(size_mb, float(MAX_UPLOAD_MB)),
-                        color=TEAL_ACCENT if size_mb <= MAX_UPLOAD_MB else "#F43F5E",
+                        color=ACCENT_EMERALD if size_mb <= MAX_UPLOAD_MB else "#EF4444",
                         max_val=float(MAX_UPLOAD_MB),
                     )
                     st.caption(f"{size_mb:.2f} MB / {MAX_UPLOAD_MB}.00 MB limit")
@@ -146,13 +145,13 @@ def render_upload() -> None:
             st.markdown(
                 """
                 <div class="qg-card" style="text-align:center;padding:2.5rem 1.5rem;">
-                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#22D3EE;font-weight:700;margin-bottom:0.45rem;">
+                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
                         AWAITING SOURCE PAYLOAD
                     </div>
-                    <div style="font-size:1.12rem;font-weight:700;color:#F8FAFC;margin-bottom:0.45rem;">
+                    <div style="font-size:1.05rem;font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">
                         No Source Indexed Yet
                     </div>
-                    <p style="font-size:0.9rem;color:#94A3B8;margin:0;">
+                    <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
                         Upload a readable PDF or paste study notes on the left to inspect
                         extracted pages, character-offset passages, and proceed to MCQ verification.
                     </p>
@@ -161,11 +160,11 @@ def render_upload() -> None:
                 unsafe_allow_html=True,
             )
         else:
-            st.subheader("02 · Indexed Source Telemetry")
+            st.subheader("2. Indexed Source Overview")
             if summary.get("is_mock"):
                 st.warning(
                     "Preview Adapter Active: Member 2's embedding index (`core/retrieval.py`) "
-                    "is pending, so passages are chunked locally without vector embeddings."
+                    "or `sentence-transformers` is pending, so passages are chunked locally."
                 )
 
             k1, k2 = st.columns(2)
@@ -175,21 +174,21 @@ def render_upload() -> None:
                         "Readable / Total Pages",
                         f"{summary.get('readable_pages', 0)} / {summary.get('total_pages', 0)}",
                         "Physical PDF pages",
-                        ROYAL_BLUE,
+                        BORDER_SUBTLE,
                     )
                 else:
                     render_kpi_card(
                         "Text Sections",
                         str(summary.get("readable_pages", 0)),
                         "Synthetic section locators",
-                        TEAL_ACCENT,
+                        BORDER_SUBTLE,
                     )
             with k2:
                 render_kpi_card(
                     "Indexed Passages",
                     str(summary.get("chunk_count", 0)),
                     "Ready for evidence retrieval",
-                    SUCCESS_GREEN,
+                    ACCENT_EMERALD,
                 )
 
             st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)

@@ -59,7 +59,7 @@ def _clear_mcq_form() -> None:
 
 
 def _render_single_mcq_tab(has_source: bool) -> None:
-    """Render the single 4-option MCQ submission form and live HUD preview."""
+    """Render the single 4-option MCQ submission form and live preview."""
     form_col, preview_col = st.columns([1.25, 0.95], gap="large")
 
     with form_col:
@@ -147,7 +147,7 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                         result = run_mcq_verification(mcq, st.session_state["document_index"])
                     st.session_state["latest_result"] = result
                     st.session_state["results"].append(result)
-                    st.success("Verification complete! Inspect the HUD summary on the right.")
+                    st.success("Verification complete! Inspect the summary card on the right.")
                 except (ValueError, RuntimeError) as exc:
                     st.error(f"Verification failed: {exc}")
 
@@ -173,10 +173,10 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 st.markdown(
                     f"""
                     <div class="qg-card">
-                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#22D3EE;margin-bottom:0.4rem;">
+                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;font-weight:600;text-transform:uppercase;color:#6B7280;margin-bottom:0.4rem;">
                             DRAFT MCQ CONTRACT
                         </div>
-                        <div style="font-weight:700;color:#F8FAFC;margin-bottom:0.75rem;">
+                        <div style="font-weight:600;color:#F3F4F6;margin-bottom:0.75rem;">
                             {html.escape(q_preview or "Enter question stem...")}
                         </div>
                         {"".join(pills)}
@@ -188,11 +188,11 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 st.markdown(
                     """
                     <div class="qg-card" style="text-align:center;padding:2.2rem 1.2rem;">
-                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:#22D3EE;font-weight:700;margin-bottom:0.4rem;">
-                            VERIFICATION STUDIO READY
+                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
+                            VERIFICATION WORKSPACE READY
                         </div>
-                        <div style="font-weight:700;color:#F8FAFC;margin-bottom:0.4rem;">Awaiting Question Input</div>
-                        <p style="font-size:0.88rem;color:#94A3B8;margin:0;">
+                        <div style="font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">Awaiting Question Input</div>
+                        <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
                             Fill in a question on the left or click <strong>Load Worked Example</strong>
                             and submit to inspect factual grounding and distractor quality.
                         </p>
@@ -202,7 +202,7 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 )
         else:
             if latest.get("is_mock"):
-                st.warning("Preview Adapter Active (pending Member 3 NLI & distractor engine).")
+                st.warning("Preview Adapter Active (pending full `sentence-transformers` environment).")
 
             label, color, bg = format_grounding_badge(latest.get("grounding_status", ""))
             with st.container(border=True):

@@ -13,10 +13,11 @@ import pandas as pd
 import streamlit as st
 
 from ui.components import (
+    ACCENT_BLUE,
+    ACCENT_EMERALD,
+    BORDER_SUBTLE,
     ERROR_RED,
-    ROYAL_BLUE,
     SUCCESS_GREEN,
-    TEAL_ACCENT,
     WARNING_AMBER,
     format_grounding_status,
     navigate_to,
@@ -50,13 +51,13 @@ def render_analytics() -> None:
         st.markdown(
             """
             <div class="qg-card" style="text-align:center;padding:2.4rem 1.5rem;">
-                <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#22D3EE;font-weight:700;margin-bottom:0.4rem;">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6B7280;font-weight:600;margin-bottom:0.4rem;">
                     TELEMETRY IDLE
                 </div>
-                <div style="font-size:1.12rem;font-weight:700;color:#F8FAFC;margin-bottom:0.4rem;">
+                <div style="font-size:1.05rem;font-weight:600;color:#F3F4F6;margin-bottom:0.4rem;">
                     No Analytics Data Yet
                 </div>
-                <p style="font-size:0.9rem;color:#94A3B8;margin:0;">
+                <p style="font-size:0.86rem;color:#9CA3AF;margin:0;">
                     Verify one or more MCQs in <strong>MCQ Workspace</strong> to populate
                     quiz-wide metrics, distributions, and downloadable reports.
                 </p>
@@ -101,7 +102,7 @@ def render_analytics() -> None:
 
     k1, k2, k3 = st.columns(3, gap="medium")
     with k1:
-        render_kpi_card("Total Verified MCQs", str(total_mcqs), "Current active source", ROYAL_BLUE)
+        render_kpi_card("Total Verified MCQs", str(total_mcqs), "Current active source", BORDER_SUBTLE)
     with k2:
         render_kpi_card("Supported", str(supported_count), "Backed by retrieved passage", SUCCESS_GREEN)
     with k3:
@@ -129,7 +130,7 @@ def render_analytics() -> None:
             "Mean Heuristic Quality",
             mean_quality,
             "0–100 heuristic (not accuracy)",
-            TEAL_ACCENT,
+            ACCENT_EMERALD,
         )
 
     st.divider()
@@ -141,7 +142,7 @@ def render_analytics() -> None:
             status_series = pd.Series(
                 [format_grounding_status(r.get("grounding_status", ""))[0] for r in results]
             ).value_counts()
-            st.bar_chart(status_series, color=ROYAL_BLUE)
+            st.bar_chart(status_series, color=ACCENT_BLUE)
 
     with chart_col2:
         with st.container(border=True):
@@ -152,7 +153,7 @@ def render_analytics() -> None:
                 for d in (r.get("distractors") or [])
             ]
             if distractor_classes:
-                st.bar_chart(pd.Series(distractor_classes).value_counts(), color=TEAL_ACCENT)
+                st.bar_chart(pd.Series(distractor_classes).value_counts(), color=ACCENT_EMERALD)
             else:
                 st.info("No distractor classifications recorded yet.")
 
