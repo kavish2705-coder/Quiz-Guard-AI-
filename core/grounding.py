@@ -614,11 +614,28 @@ def baseline_grounding(
             "evidence": [],
             "query": query,
             "marked_answer": marked_answer,
+            "is_mock": False,
             "review_reasons": [
                 "Document index is missing or invalid; retrieval could not be performed.",
                 "Factual verification (NLI) is unavailable in retrieval-only mode.",
             ],
             "flags": ["missing_document_index", "retrieval_only_baseline"],
+        }
+
+    if bool(document_index.get("is_mock")) or document_index.get("embeddings") is None:
+        return {
+            "grounding_status": "needs_review",
+            "needs_review": True,
+            "retrieval_score": None,
+            "evidence": [],
+            "query": query,
+            "marked_answer": marked_answer,
+            "is_mock": bool(document_index.get("is_mock", True)),
+            "review_reasons": [
+                "Preview or unindexed document index detected (is_mock=True or embeddings=None); "
+                "reprocess the source document with the live engine before verification.",
+            ],
+            "flags": ["preview_document_index", "retrieval_only_baseline"],
         }
 
     try:

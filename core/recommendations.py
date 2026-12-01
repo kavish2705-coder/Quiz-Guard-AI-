@@ -23,6 +23,8 @@ _FLAG_RECOMMENDATIONS: dict[str, str] = {
     "insufficient_evidence": "Provide source material that directly covers this question before approving.",
     "no_evidence_found": "No matching source passages were retrieved; verify against the source document.",
     "missing_document_index": "Build or upload a document index before running verification.",
+    "preview_document_index": "Reprocess the source document with the live embedding index before running verification.",
+    "tfidf_degraded_mode": "Semantic embedding model is unavailable; distractor scores used lexical TF-IDF fallback and require manual review.",
     "retrieval_unavailable": "Evidence retrieval service is unavailable; perform manual source review.",
     "retrieval_failed": "Evidence retrieval failed; retry or inspect the source document.",
     "retrieval_only_baseline": "Retrieval-only mode: manually verify factual correctness against the retrieved passage(s).",

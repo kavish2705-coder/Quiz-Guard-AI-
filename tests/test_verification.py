@@ -7,6 +7,7 @@ Branch: feature/verification-engine
 import json
 from unittest.mock import patch
 
+import numpy as np
 import pytest
 
 from core import retrieval as core_retrieval
@@ -202,7 +203,7 @@ def test_verify_mcq_end_to_end_normal_mcq_and_json_serializable() -> None:
             "similarity": 0.89,
         }
     ]
-    mock_index = {"pages": [{"page": 1, "text": "..."}], "chunks": mock_evidence, "embeddings": None}
+    mock_index = {"pages": [{"page": 1, "text": "..."}], "chunks": mock_evidence, "embeddings": np.zeros((1, 3))}
 
     with patch("core.retrieval.retrieve_evidence", return_value=mock_evidence):
         result = verify_mcq(mcq, mock_index)
@@ -220,7 +221,9 @@ def test_verify_mcq_end_to_end_normal_mcq_and_json_serializable() -> None:
         "recommendations",
         "needs_review",
     }
-    assert set(result.keys()) == expected_keys
+    assert expected_keys.issubset(result.keys())
+    assert "grounding_details" in result
+    assert "ambiguity_details" in result
     assert result["question_id"] == "q001"
     assert result["correct_answer"] == "Tuple"
     assert result["grounding_status"] == "needs_review"
@@ -265,7 +268,7 @@ def test_verify_mcq_handles_duplicate_options_empty_evidence_and_model_failure()
     }
 
     with patch("core.retrieval.retrieve_evidence", return_value=[]):
-        empty_res = verify_mcq(dup_mcq, {"pages": [], "chunks": [], "embeddings": None})
+        empty_res = verify_mcq(dup_mcq, {"pages": [], "chunks": [], "embeddings": np.zeros((0, 3))})
 
     assert empty_res["correct_answer"] == "Tuple"
     assert empty_res["evidence"] == []
@@ -276,13 +279,22 @@ def test_verify_mcq_handles_duplicate_options_empty_evidence_and_model_failure()
     json.dumps(empty_res)
 
     with patch("core.retrieval.retrieve_evidence", side_effect=RuntimeError("model crashed")):
-        fail_res = verify_mcq(dup_mcq, {"pages": [], "chunks": [], "embeddings": None})
+        fail_res = verify_mcq(dup_mcq, {"pages": [], "chunks": [], "embeddings": np.zeros((0, 3))})
 
+    assert fail_res["grounding_status"] == "needs_review"
     assert fail_res["evidence"] == []
     assert fail_res["retrieval_score"] is None
     assert fail_res["needs_review"] is True
     assert "retrieval_failed" in fail_res["flags"]
+    assert "insufficient_evidence" not in fail_res["flags"]
     json.dumps(fail_res)
+
+    preview_res = verify_mcq(dup_mcq, {"pages": [], "chunks": [], "embeddings": None, "is_mock": True})
+    assert preview_res["grounding_status"] == "needs_review"
+    assert preview_res["is_mock"] is True
+    assert "preview_document_index" in preview_res["flags"]
+    assert "insufficient_evidence" not in preview_res["flags"]
+    json.dumps(preview_res)
 
 
 def test_verify_mcq_real_retrieval_smoke() -> None:
@@ -333,7 +345,7 @@ def test_verify_mcq_integrates_nli_and_overrides_supported_distractor() -> None:
             "similarity": 0.92,
         }
     ]
-    mock_index = {"pages": [{"page": 1, "text": ev[0]["text"]}], "chunks": ev, "embeddings": None}
+    mock_index = {"pages": [{"page": 1, "text": ev[0]["text"]}], "chunks": ev, "embeddings": np.zeros((1, 3))}
 
     def _predict(pairs: list[tuple[str, str]]) -> np.ndarray:
         rows = []
@@ -390,7 +402,7 @@ def test_verify_mcq_contradicted_marked_answer_and_conflicting_evidence() -> Non
     }
     ev_1 = {"chunk_id": "c1", "page": 1, "char_start": 0, "char_end": 20, "text": "Lists are mutable.", "similarity": 0.90}
     ev_2 = {"chunk_id": "c2", "page": 2, "char_start": 0, "char_end": 22, "text": "Lists are immutable.", "similarity": 0.85}
-    mock_index = {"pages": [], "chunks": [ev_1, ev_2], "embeddings": None}
+    mock_index = {"pages": [], "chunks": [ev_1, ev_2], "embeddings": np.zeros((2, 3))}
 
     con_model = SimpleNamespace(
         model=SimpleNamespace(config=SimpleNamespace(id2label={0: "contradiction", 1: "entailment", 2: "neutral"})),

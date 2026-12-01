@@ -52,12 +52,12 @@ def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
 
 
 def _encode_batch(texts: list[str]) -> tuple[np.ndarray, bool]:
-    """Batch-encode texts via Member 2's encode_text, with TF-IDF fallback if stubbed."""
+    """Batch-encode texts via Member 2's encode_text, with TF-IDF fallback if unavailable."""
     try:
         vectors = np.asarray(core_embeddings.encode_text(texts), dtype=float)
         if vectors.ndim == 2 and vectors.shape[0] == len(texts):
             return vectors, True
-    except NotImplementedError:
+    except (NotImplementedError, RuntimeError, OSError, ValueError):
         pass
 
     vectorizer = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4))
@@ -412,12 +412,19 @@ def analyze_distractors(
         else 0.0
     )
 
+    degraded_mode = not used_member2_encoder
+    if degraded_mode:
+        _add_overall_flag("tfidf_degraded_mode")
+
     return {
         "distractors": distractor_results,
         "distractor_quality": float(overall_quality),
         "used_member2_encoder": bool(used_member2_encoder),
+        "degraded_mode": degraded_mode,
+        "embedding_backend": "sentence_transformers" if used_member2_encoder else "tfidf_fallback",
         "needs_review": bool(
-            overall_flags
+            degraded_mode
+            or overall_flags
             or any(
                 d["classification"] in ("duplicate", "potentially_ambiguous", "weak")
                 for d in distractor_results
