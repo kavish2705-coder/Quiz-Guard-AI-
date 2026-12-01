@@ -821,16 +821,16 @@ def process_pdf_source(file_name: str, pdf_bytes: bytes) -> tuple[dict[str, Any]
     if not pdf_bytes.lstrip().startswith(b"%PDF-"):
         raise ValueError("The uploaded file is not a valid PDF document.")
 
-    from core.document import extract_pdf
-    from core.retrieval import build_document_index
-
     is_mock = False
     total_pages: int | None = None
 
     try:
+        from core.document import extract_pdf
+        from core.retrieval import build_document_index
+
         pages = extract_pdf(pdf_bytes)
         index = build_document_index(pages)
-    except NotImplementedError:
+    except (NotImplementedError, ModuleNotFoundError, ImportError):
         is_mock = True
         import pdfplumber
 
@@ -891,14 +891,14 @@ def process_pasted_source(
     if not cleaned:
         raise ValueError("Please paste non-empty educational text before processing.")
 
-    from core.document import process_text
-    from core.retrieval import build_document_index
-
     is_mock = False
     try:
+        from core.document import process_text
+        from core.retrieval import build_document_index
+
         pages = process_text(raw_text)
         index = build_document_index(pages)
-    except NotImplementedError:
+    except (NotImplementedError, ModuleNotFoundError, ImportError):
         is_mock = True
         paragraphs = [p.strip() for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
         if not paragraphs:
@@ -967,14 +967,14 @@ def run_mcq_verification(mcq: dict[str, Any], document_index: dict[str, Any]) ->
     if document_index is None:
         raise ValueError("No active document index. Process a source first.")
 
-    from core.verification import verify_mcq
-
     try:
+        from core.verification import verify_mcq
+
         result = verify_mcq(mcq, document_index)
         result.setdefault("question_id", mcq.get("question_id", "unknown"))
         result.setdefault("is_mock", False)
         return result
-    except NotImplementedError:
+    except (NotImplementedError, ModuleNotFoundError, ImportError):
         pass
 
     question = mcq["question"].strip()
