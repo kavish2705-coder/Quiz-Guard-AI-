@@ -108,6 +108,17 @@ def build_document_index(pages: list[dict]) -> dict:
     }
 
 
+def _heavily_overlaps(a: dict, b: dict, threshold: float = 0.5) -> bool:
+    """Return True if two chunks on the same page overlap by more than threshold."""
+    if a.get("page") != b.get("page"):
+        return False
+    a_start, a_end = a.get("char_start", 0), a.get("char_end", 0)
+    b_start, b_end = b.get("char_start", 0), b.get("char_end", 0)
+    overlap = max(0, min(a_end, b_end) - max(a_start, b_start))
+    min_len = min(a_end - a_start, b_end - b_start)
+    return min_len > 0 and (overlap / min_len) > threshold
+
+
 def retrieve_evidence(
     query: str,
     document_index: dict,
@@ -131,12 +142,31 @@ def retrieve_evidence(
     k = min(top_k, len(chunks))
     query_embedding = encode_text([query])
     scores = cosine_similarity(query_embedding, embeddings)[0]
-    order = np.argsort(-scores, kind="stable")[:k]
+    order = np.argsort(-scores, kind="stable")
+
+    selected_indices: list[int] = []
+    for raw_idx in order:
+        idx = int(raw_idx)
+        candidate = chunks[idx]
+        if not any(_heavily_overlaps(candidate, chunks[s]) for s in selected_indices):
+            selected_indices.append(idx)
+            if len(selected_indices) == k:
+                break
+
+    if len(selected_indices) < k:
+        selected_set = set(selected_indices)
+        for raw_idx in order:
+            idx = int(raw_idx)
+            if idx not in selected_set:
+                selected_indices.append(idx)
+                selected_set.add(idx)
+                if len(selected_indices) == k:
+                    break
 
     return [
         {
-            **chunks[int(i)],
-            "similarity": float(scores[int(i)]),
+            **chunks[idx],
+            "similarity": float(scores[idx]),
         }
-        for i in order
+        for idx in selected_indices
     ]

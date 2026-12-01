@@ -131,3 +131,49 @@ def test_retrieve_evidence_rejects_invalid_inputs(monkeypatch):
 
     with pytest.raises(ValueError, match="empty or invalid"):
         retrieve_evidence("Tuple", {"chunks": [], "embeddings": np.empty((0, 3))})
+
+
+def test_retrieve_evidence_diversifies_heavily_overlapping_chunks(monkeypatch):
+    monkeypatch.setattr("core.retrieval.encode_text", _fake_encode)
+
+    # Chunk 0 and Chunk 1 overlap heavily on page 1; Chunk 2 is distinct on page 2.
+    index = {
+        "pages": [
+            {"page": 1, "text": "Tuples are immutable sequences in Python."},
+            {"page": 2, "text": "Lists are mutable sequences in Python."},
+        ],
+        "chunks": [
+            {
+                "chunk_id": "chunk_1",
+                "page": 1,
+                "char_start": 0,
+                "char_end": 39,
+                "text": "Tuples are immutable sequences in Python.",
+            },
+            {
+                "chunk_id": "chunk_2",
+                "page": 1,
+                "char_start": 5,
+                "char_end": 39,
+                "text": "s are immutable sequences in Python.",
+            },
+            {
+                "chunk_id": "chunk_3",
+                "page": 2,
+                "char_start": 0,
+                "char_end": 36,
+                "text": "Lists are mutable sequences in Python.",
+            },
+        ],
+        "embeddings": np.array(
+            [
+                [1.0, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+                [0.0, 1.0, 0.0],
+            ],
+            dtype=np.float32,
+        ),
+    }
+
+    results = retrieve_evidence("Tuple", index, top_k=2)
+    assert [r["chunk_id"] for r in results] == ["chunk_1", "chunk_3"]
