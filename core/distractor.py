@@ -55,7 +55,12 @@ def _encode_batch(texts: list[str]) -> tuple[np.ndarray, bool]:
     """Batch-encode texts via Member 2's encode_text, with TF-IDF fallback if unavailable."""
     try:
         vectors = np.asarray(core_embeddings.encode_text(texts), dtype=float)
-        if vectors.ndim == 2 and vectors.shape[0] == len(texts):
+        if (
+            vectors.ndim == 2
+            and vectors.shape[0] == len(texts)
+            and vectors.shape[1] > 0
+            and np.isfinite(vectors).all()
+        ):
             return vectors, True
     except (NotImplementedError, RuntimeError, OSError, ValueError):
         pass

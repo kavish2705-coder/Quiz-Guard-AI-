@@ -419,3 +419,71 @@ def test_detect_ambiguity_real_nli_model_smoke() -> None:
     assert res["is_ambiguous"] is True
     assert 1 in res["supported_option_indices"]
     assert any(opt["option"] == "String" for opt in res["ambiguous_options"])
+
+
+def test_detect_ambiguity_single_supported_distractor_does_not_flag_multiple() -> None:
+    """Bug 5: When marked A is contradicted and only B is supported, do not flag multiple_supported_options."""
+    mcq = {
+        "question_id": "q_bug5",
+        "question": "Which Python data type is immutable?",
+        "options": ["List", "Tuple", "Dictionary", "Set"],
+        "correct_index": 0,  # Contradicted
+        "option_claims": [
+            "Lists are immutable.",
+            "Tuples are immutable.",
+            "Dictionaries are immutable.",
+            "Sets are immutable.",
+        ],
+    }
+    ev = [
+        {
+            "chunk_id": "c_b5",
+            "page": 1,
+            "char_start": 0,
+            "char_end": 41,
+            "text": "Tuples are immutable; lists, dicts, and sets are mutable.",
+            "similarity": 0.90,
+        }
+    ]
+
+    def _predict(pairs: list[tuple[str, str]]) -> np.ndarray:
+        rows = []
+        for _, hyp in pairs:
+            if "Tuples" in hyp:
+                rows.append([-4.0, 4.5, -0.5])
+            else:
+                rows.append([5.0, -2.5, -2.5])
+        return np.array(rows, dtype=float)
+
+    fake_model = SimpleNamespace(
+        model=SimpleNamespace(config=SimpleNamespace(id2label={0: "contradiction", 1: "entailment", 2: "neutral"})),
+        predict=_predict,
+    )
+    with patch("core.grounding.get_nli_model", return_value=fake_model):
+        res = detect_ambiguity(mcq, ev)
+
+    assert res["is_ambiguous"] is True
+    assert res["multiple_correct_answers"] is False
+    assert res["supported_option_indices"] == [1]
+    assert "supported_distractor" in res["flags"]
+    assert "multiple_supported_options" not in res["flags"]
+
+
+def test_verify_grounding_complex_reasoning_caution_sets_needs_review_and_reason() -> None:
+    """Bug 6: complex_reasoning_caution sets needs_review=True and includes a review reason."""
+    mcq = {
+        "question_id": "q_bug6",
+        "question": "What does print(2 + 2) output?",
+        "options": ["4", "5", "22", "Error"],
+        "correct_index": 0,
+        "option_claims": ["print(2 + 2) outputs 4.", "", "", ""],
+    }
+    ev = [{"chunk_id": "c_b6", "page": 1, "char_start": 0, "char_end": 23, "text": "print(2 + 2) outputs 4.", "similarity": 0.95}]
+    fake_model = _mock_nli_model([[-4.0, 4.5, -0.5]])
+    with patch("core.grounding.get_nli_model", return_value=fake_model):
+        res = verify_grounding(mcq, ev)
+
+    assert res["grounding_status"] == "supported"
+    assert "complex_reasoning_caution" in res["flags"]
+    assert res["needs_review"] is True
+    assert len(res["review_reasons"]) >= 1

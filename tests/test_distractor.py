@@ -258,3 +258,25 @@ def test_analyze_distractors_handles_runtime_error_with_degraded_mode_flag() -> 
     assert result["embedding_backend"] == "tfidf_fallback"
     assert "tfidf_degraded_mode" in result["flags"]
     assert result["needs_review"] is True
+
+
+def test_analyze_distractors_rejects_malformed_or_non_finite_embeddings() -> None:
+    """Bug 7: Non-finite (NaN/inf) or zero-width embeddings fall back to TF-IDF degraded mode."""
+    mcq = {
+        "question_id": "q_bug7",
+        "question": "Which Python data type is immutable?",
+        "options": ["List", "Tuple", "Dictionary", "Set"],
+        "correct_index": 1,
+    }
+    nan_vectors = np.full((6, 3), np.nan)
+    with patch("core.embeddings.encode_text", return_value=nan_vectors):
+        res_nan = analyze_distractors(mcq, [])
+    assert res_nan["used_member2_encoder"] is False
+    assert res_nan["degraded_mode"] is True
+    assert "tfidf_degraded_mode" in res_nan["flags"]
+
+    zero_dim_vectors = np.zeros((6, 0))
+    with patch("core.embeddings.encode_text", return_value=zero_dim_vectors):
+        res_zero = analyze_distractors(mcq, [])
+    assert res_zero["used_member2_encoder"] is False
+    assert res_zero["degraded_mode"] is True
