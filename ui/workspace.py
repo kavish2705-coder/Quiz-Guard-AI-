@@ -187,9 +187,9 @@ def _render_single_mcq_tab(has_source: bool) -> None:
             else:
                 st.markdown(
                     """
-                    <div class="qg-card" style="text-align:center;padding:2.2rem 1.2rem;">
-                        <div style="font-weight:600;color:#EDF2F7;margin-bottom:0.4rem;">Ready to verify</div>
-                        <p style="font-size:0.86rem;color:#A0AEC0;margin:0;">
+                    <div class="qg-card" style="min-height:310px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2.2rem 1.5rem;">
+                        <div style="font-weight:600;color:#EDF2F7;margin-bottom:0.45rem;">Ready to verify</div>
+                        <p style="font-size:0.86rem;color:#A0AEC0;margin:0;max-width:300px;line-height:1.55;">
                             Fill in a question on the left or click <strong>Load worked example</strong>
                             and submit to inspect factual grounding and distractor quality.
                         </p>

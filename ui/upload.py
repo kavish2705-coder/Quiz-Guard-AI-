@@ -32,7 +32,7 @@ def render_upload() -> None:
 
     render_active_source_banner()
 
-    left_col, right_col = st.columns([1.1, 1.0], gap="large")
+    left_col, right_col = st.columns([1.0, 1.0], gap="large")
 
     with left_col:
         with st.container(border=True):
@@ -143,11 +143,11 @@ def render_upload() -> None:
         if st.session_state.get("document_index") is None or not summary:
             st.markdown(
                 """
-                <div class="qg-card" style="text-align:center;padding:2.5rem 1.5rem;">
-                    <div style="font-size:1.05rem;font-weight:600;color:#EDF2F7;margin-bottom:0.4rem;">
+                <div class="qg-card" style="min-height:310px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2.5rem 1.75rem;">
+                    <div style="font-size:1.05rem;font-weight:600;color:#EDF2F7;margin-bottom:0.45rem;">
                         No source indexed yet
                     </div>
-                    <p style="font-size:0.87rem;color:#A0AEC0;margin:0;">
+                    <p style="font-size:0.87rem;color:#A0AEC0;margin:0;max-width:340px;line-height:1.55;">
                         Upload a readable PDF or paste study notes on the left to inspect
                         extracted pages, character-offset passages, and continue to MCQ verification.
                     </p>

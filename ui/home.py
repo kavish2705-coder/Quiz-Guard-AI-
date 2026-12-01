@@ -97,33 +97,38 @@ def render_home() -> None:
     st.markdown("### Why verify quizzes")
     st.caption("Auto-generated questions often look right on the surface while hiding factual or distractor flaws.")
 
-    prob_col, ex_col = st.columns([1.05, 1.15], gap="large")
+    prob_col, ex_col = st.columns([1.0, 1.0], gap="large")
     with prob_col:
         st.markdown(
             """
-            <div class="qg-card" style="height:100%;">
-                <div style="font-size:0.85rem;font-weight:600;color:#A0AEC0;margin-bottom:0.8rem;">
-                    Common issues caught
+            <div class="qg-card qg-card-eq">
+                <div>
+                    <div style="font-size:0.85rem;font-weight:600;color:#A0AEC0;margin-bottom:0.8rem;">
+                        Common issues caught
+                    </div>
+                    <div class="qg-problem-item">
+                        <span class="qg-problem-num">1</span>
+                        <span>Facts not present in the original study material</span>
+                    </div>
+                    <div class="qg-problem-item">
+                        <span class="qg-problem-num">2</span>
+                        <span>Marked correct answers that are wrong or unsupported</span>
+                    </div>
+                    <div class="qg-problem-item">
+                        <span class="qg-problem-num">3</span>
+                        <span>Trivially weak distractors students can guess around</span>
+                    </div>
+                    <div class="qg-problem-item">
+                        <span class="qg-problem-num">4</span>
+                        <span>Ambiguous questions with multiple defensible answers</span>
+                    </div>
+                    <div class="qg-problem-item">
+                        <span class="qg-problem-num">5</span>
+                        <span>Missing page and passage citations back to the source</span>
+                    </div>
                 </div>
-                <div class="qg-problem-item">
-                    <span class="qg-problem-num">1</span>
-                    <span>Facts not present in the original study material</span>
-                </div>
-                <div class="qg-problem-item">
-                    <span class="qg-problem-num">2</span>
-                    <span>Marked correct answers that are wrong or unsupported</span>
-                </div>
-                <div class="qg-problem-item">
-                    <span class="qg-problem-num">3</span>
-                    <span>Trivially weak distractors students can guess around</span>
-                </div>
-                <div class="qg-problem-item">
-                    <span class="qg-problem-num">4</span>
-                    <span>Ambiguous questions with multiple defensible answers</span>
-                </div>
-                <div class="qg-problem-item">
-                    <span class="qg-problem-num">5</span>
-                    <span>Missing page and passage citations back to the source</span>
+                <div style="font-size:0.82rem;color:#718096;margin-top:0.85rem;">
+                    Every item is checked independently against your uploaded material.
                 </div>
             </div>
             """,
@@ -132,35 +137,37 @@ def render_home() -> None:
     with ex_col:
         st.markdown(
             """
-            <div class="qg-card" style="height:100%;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
-                    <span style="font-size:0.85rem;font-weight:600;color:#A0AEC0;">
-                        Worked example
-                    </span>
-                    <span style="font-size:0.76rem;font-weight:600;color:#F87171;">
-                        1 weak distractor flagged
-                    </span>
+            <div class="qg-card qg-card-eq">
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem;">
+                        <span style="font-size:0.85rem;font-weight:600;color:#A0AEC0;">
+                            Worked example
+                        </span>
+                        <span style="font-size:0.76rem;font-weight:600;color:#F87171;">
+                            1 weak distractor flagged
+                        </span>
+                    </div>
+                    <div style="font-weight:600;font-size:1rem;color:#EDF2F7;margin-bottom:0.85rem;">
+                        Which Python data type is immutable?
+                    </div>
+                    <div class="qg-opt qg-opt-neutral">
+                        <span>A. List</span>
+                        <span class="qg-opt-meta" style="color:#A0AEC0;">Plausible</span>
+                    </div>
+                    <div class="qg-opt qg-opt-correct">
+                        <span>B. Tuple</span>
+                        <span class="qg-opt-meta" style="color:#34D399;">Marked correct</span>
+                    </div>
+                    <div class="qg-opt qg-opt-neutral">
+                        <span>C. Dictionary</span>
+                        <span class="qg-opt-meta" style="color:#A0AEC0;">Plausible</span>
+                    </div>
+                    <div class="qg-opt qg-opt-weak">
+                        <span>D. Elephant</span>
+                        <span class="qg-opt-meta" style="color:#F87171;">29.5 · Weak</span>
+                    </div>
                 </div>
-                <div style="font-weight:600;font-size:1rem;color:#EDF2F7;margin-bottom:0.85rem;">
-                    Which Python data type is immutable?
-                </div>
-                <div class="qg-opt qg-opt-neutral">
-                    <span>A. List</span>
-                    <span class="qg-opt-meta" style="color:#A0AEC0;">Plausible</span>
-                </div>
-                <div class="qg-opt qg-opt-correct">
-                    <span>B. Tuple</span>
-                    <span class="qg-opt-meta" style="color:#34D399;">Marked correct</span>
-                </div>
-                <div class="qg-opt qg-opt-neutral">
-                    <span>C. Dictionary</span>
-                    <span class="qg-opt-meta" style="color:#A0AEC0;">Plausible</span>
-                </div>
-                <div class="qg-opt qg-opt-weak">
-                    <span>D. Elephant</span>
-                    <span class="qg-opt-meta" style="color:#F87171;">29.5 · Weak</span>
-                </div>
-                <p style="font-size:0.83rem;color:#A0AEC0;margin:0.85rem 0 0 0;line-height:1.55;">
+                <p style="font-size:0.82rem;color:#A0AEC0;margin:0.85rem 0 0 0;line-height:1.5;">
                     <strong style="color:#EDF2F7;">Elephant</strong> can be eliminated without programming knowledge.
                     QuizGuard flags it as unrelated and suggests a same-category replacement such as <code>Set</code>.
                 </p>
@@ -236,13 +243,15 @@ def render_about() -> None:
     with a1:
         st.markdown(
             """
-            <div class="qg-card qg-card-hover" style="height:100%;">
-                <h4 style="margin:0 0 0.45rem 0;font-size:1rem;">Presentation UI</h4>
-                <p style="font-size:0.85rem;color:#A0AEC0;line-height:1.55;">
-                    Streamlit workspace, session state management, evidence viewer,
-                    analytics charts, and CSV/JSON exports.
-                </p>
-                <code>app.py · ui/</code>
+            <div class="qg-card qg-card-hover" style="min-height:190px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                    <h4 style="margin:0 0 0.45rem 0;font-size:1rem;">Presentation UI</h4>
+                    <p style="font-size:0.85rem;color:#A0AEC0;line-height:1.55;">
+                        Streamlit workspace, session state management, evidence viewer,
+                        analytics charts, and CSV/JSON exports.
+                    </p>
+                </div>
+                <div><code>app.py · ui/</code></div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -250,13 +259,15 @@ def render_about() -> None:
     with a2:
         st.markdown(
             """
-            <div class="qg-card qg-card-hover" style="height:100%;">
-                <h4 style="margin:0 0 0.45rem 0;font-size:1rem;">Document engine</h4>
-                <p style="font-size:0.85rem;color:#A0AEC0;line-height:1.55;">
-                    <code>pdfplumber</code> extraction, overlapping chunking with character offsets,
-                    <code>all-MiniLM-L6-v2</code> embeddings, and cosine retrieval.
-                </p>
-                <code>core/document · retrieval</code>
+            <div class="qg-card qg-card-hover" style="min-height:190px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                    <h4 style="margin:0 0 0.45rem 0;font-size:1rem;">Document engine</h4>
+                    <p style="font-size:0.85rem;color:#A0AEC0;line-height:1.55;">
+                        <code>pdfplumber</code> extraction, overlapping chunking with character offsets,
+                        <code>all-MiniLM-L6-v2</code> embeddings, and cosine retrieval.
+                    </p>
+                </div>
+                <div><code>core/document · retrieval</code></div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -264,13 +275,15 @@ def render_about() -> None:
     with a3:
         st.markdown(
             """
-            <div class="qg-card qg-card-hover" style="height:100%;">
-                <h4 style="margin:0 0 0.45rem 0;font-size:1rem;">Verification engine</h4>
-                <p style="font-size:0.85rem;color:#A0AEC0;line-height:1.55;">
-                    Input validation, <code>nli-deberta-v3-small</code> grounding, 5-parameter
-                    distractor scoring, ambiguity detection, and recommendations.
-                </p>
-                <code>core/verification</code>
+            <div class="qg-card qg-card-hover" style="min-height:190px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                    <h4 style="margin:0 0 0.45rem 0;font-size:1rem;">Verification engine</h4>
+                    <p style="font-size:0.85rem;color:#A0AEC0;line-height:1.55;">
+                        Input validation, <code>nli-deberta-v3-small</code> grounding, 5-parameter
+                        distractor scoring, ambiguity detection, and recommendations.
+                    </p>
+                </div>
+                <div><code>core/verification</code></div>
             </div>
             """,
             unsafe_allow_html=True,

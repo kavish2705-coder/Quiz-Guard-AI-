@@ -87,8 +87,8 @@ def inject_custom_css() -> None:
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }}
         .block-container {{
-            padding-top: 1.6rem;
-            padding-bottom: 3rem;
+            padding-top: 4.75rem;
+            padding-bottom: 3.25rem;
             max-width: 1160px;
         }}
         h1, h2, h3, h4 {{
@@ -172,10 +172,16 @@ def inject_custom_css() -> None:
             background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
             border: 1px solid rgba(255, 255, 255, 0.045);
             border-radius: 18px;
-            padding: 1.25rem 1.35rem;
+            padding: 1.3rem 1.4rem;
             margin-bottom: 0.95rem;
             color: {TEXT_PRIMARY};
             box-shadow: 8px 8px 18px {SHADOW_DARK}, -5px -5px 14px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }}
+        .qg-card-eq {{
+            min-height: 368px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }}
         .qg-card-hover {{
             transition: transform 0.18s ease, box-shadow 0.18s ease;
@@ -204,47 +210,53 @@ def inject_custom_css() -> None:
             border-bottom: none;
             padding-bottom: 0;
         }}
-        /* Tactile KPI Cards */
+        /* Tactile KPI Cards — uniform height & shape */
         .qg-kpi {{
             background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
             border: 1px solid rgba(255, 255, 255, 0.045);
             border-radius: 16px;
-            padding: 1rem 1.1rem;
+            padding: 1.05rem 1.15rem;
+            min-height: 124px;
             height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
             box-shadow: 7px 7px 16px {SHADOW_DARK}, -5px -5px 12px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
         .qg-kpi-label {{
-            font-size: 0.74rem;
+            font-size: 0.75rem;
             font-weight: 600;
             color: {TEXT_MUTED};
-            margin-bottom: 0.28rem;
+            margin-bottom: 0.25rem;
         }}
         .qg-kpi-val {{
-            font-size: 1.62rem;
+            font-size: 1.6rem;
             font-weight: 700;
             color: {TEXT_PRIMARY};
-            line-height: 1.15;
+            line-height: 1.18;
         }}
         .qg-kpi-sub {{
             font-size: 0.77rem;
             color: {TEXT_SECONDARY};
-            margin-top: 0.28rem;
+            margin-top: 0.35rem;
         }}
-        /* Clean Tactile Stepper */
+        /* Clean Tactile Stepper — uniform pills */
         .qg-stepper {{
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 0.7rem;
-            margin-bottom: 1.3rem;
+            gap: 0.8rem;
+            margin-top: 0.35rem;
+            margin-bottom: 1.5rem;
         }}
         .qg-step {{
             background: {SURFACE_INSET};
-            border-radius: 13px;
-            padding: 0.62rem 0.9rem;
+            border-radius: 14px;
+            padding: 0.7rem 0.95rem;
+            min-height: 50px;
             display: flex;
             align-items: center;
-            gap: 0.58rem;
-            font-size: 0.83rem;
+            gap: 0.62rem;
+            font-size: 0.84rem;
             font-weight: 500;
             color: {TEXT_MUTED};
             box-shadow: inset 4px 4px 8px {SHADOW_DARK}, inset -3px -3px 6px #1B202C;
@@ -364,8 +376,12 @@ def inject_custom_css() -> None:
             background: linear-gradient(145deg, {SURFACE_RAISED_TOP}, {SURFACE_RAISED_BOT});
             border: 1px solid rgba(255, 255, 255, 0.045);
             border-radius: 18px;
-            padding: 1.2rem 1.3rem;
+            padding: 1.3rem 1.35rem;
+            min-height: 162px;
             height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
             box-shadow: 7px 7px 16px {SHADOW_DARK}, -5px -5px 12px {SHADOW_LIGHT}, inset 0 1px 0 rgba(255, 255, 255, 0.06);
         }}
         .qg-callout-banner {{
@@ -529,8 +545,10 @@ def render_kpi_card(
     st.markdown(
         f"""
         <div class="qg-kpi">
-            <div class="qg-kpi-label">{html.escape(label)}</div>
-            <div class="qg-kpi-val">{html.escape(value)}</div>
+            <div>
+                <div class="qg-kpi-label">{html.escape(label)}</div>
+                <div class="qg-kpi-val">{html.escape(value)}</div>
+            </div>
             {sub_html}
         </div>
         """,

@@ -132,7 +132,7 @@ def render_analytics() -> None:
             status_series = pd.Series(
                 [format_grounding_status(r.get("grounding_status", ""))[0] for r in results]
             ).value_counts()
-            st.bar_chart(status_series, color=ACCENT_BLUE)
+            st.bar_chart(status_series, color=ACCENT_BLUE, height=260)
 
     with chart_col2:
         with st.container(border=True):
@@ -143,7 +143,7 @@ def render_analytics() -> None:
                 for d in (r.get("distractors") or [])
             ]
             if distractor_classes:
-                st.bar_chart(pd.Series(distractor_classes).value_counts(), color=ACCENT_EMERALD)
+                st.bar_chart(pd.Series(distractor_classes).value_counts(), color=ACCENT_EMERALD, height=260)
             else:
                 st.info("No distractor classifications recorded yet.")
 
