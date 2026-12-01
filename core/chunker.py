@@ -1,23 +1,47 @@
-"""Page-aware text chunking and source-span mapping module for QuizGuard AI.
+"""Page-aware overlapping text chunker for QuizGuard AI (Member 2)."""
 
-Owner: Member 2 (Document Intelligence Engineer)
-Branch: feature/document-engine
-"""
-
-from typing import Any
-
-# TODO: Implement overlapping text chunking that preserves original page numbers
-# and inclusive char_start / exclusive char_end character offsets.
+import re
 
 
-def create_chunks(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Split extracted pages into overlapping chunks with source offsets.
+def create_chunks(
+    pages: list[dict],
+    size: int = 120,
+    overlap: int = 30,
+) -> list[dict]:
+    """Split page records into overlapping word-window chunks with exact offsets.
 
-    Args:
-        pages: List of extracted page dictionaries from extract_pdf/process_text.
-
-    Returns:
-        List of chunk dictionaries including chunk_id, page, char_start,
-        char_end, and text.
+    Processes each page independently so chunks never cross page boundaries.
+    Character offsets (char_start inclusive, char_end exclusive) index directly
+    into each page's original text: page["text"][char_start:char_end] == text.
     """
-    raise NotImplementedError("create_chunks is not implemented yet.")
+    if size <= 0 or not (0 <= overlap < size):
+        raise ValueError(
+            "Invalid chunk configuration: require size > 0 and 0 <= overlap < size."
+        )
+
+    chunks: list[dict] = []
+    stride = size - overlap
+
+    for page in pages:
+        text = page["text"]
+        words = list(re.finditer(r"\S+", text))
+        if not words:
+            continue
+
+        for start in range(0, len(words), stride):
+            end = min(start + size, len(words))
+            char_start = words[start].start()
+            char_end = words[end - 1].end()
+            chunks.append(
+                {
+                    "chunk_id": f"chunk_{len(chunks) + 1}",
+                    "page": page["page"],
+                    "char_start": char_start,
+                    "char_end": char_end,
+                    "text": text[char_start:char_end],
+                }
+            )
+            if end == len(words):
+                break
+
+    return chunks
