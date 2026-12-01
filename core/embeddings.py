@@ -34,6 +34,8 @@ def encode_text(texts: Sequence[str]) -> np.ndarray:
     model = get_embedding_model()
     return model.encode(
         list(texts),
+        batch_size=32,
         normalize_embeddings=True,
         convert_to_numpy=True,
+        show_progress_bar=False,
     )
