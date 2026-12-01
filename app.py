@@ -26,13 +26,14 @@ from ui.components import (
 )
 
 st.set_page_config(
-    page_title="QuizGuard AI",
+    page_title="QuizGuard AI — MCQ & Distractor Verifier",
     page_icon="🛡️",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-init_session_state()
 inject_custom_css()
+init_session_state()
 
 
 def _on_nav_change() -> None:
@@ -45,7 +46,7 @@ with st.sidebar:
         """
         <div class="qg-sidebar-brand">
             <div class="qg-sidebar-title">🛡️ QUIZGUARD AI</div>
-            <div class="qg-sidebar-sub">Source-Grounded MCQ Verifier</div>
+            <div class="qg-sidebar-sub"><span class="qg-pulse-dot"></span>NEURAL AUDIT CONSOLE</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -59,62 +60,57 @@ with st.sidebar:
         st.session_state["nav_radio"] = st.session_state["current_page"]
 
     selected_page = st.radio(
-        "Workspace Navigation",
+        "Navigation",
         options=PAGES,
         key="nav_radio",
         on_change=_on_nav_change,
+        label_visibility="collapsed",
     )
 
-    st.divider()
+    st.markdown("<div style='height:0.55rem'></div>", unsafe_allow_html=True)
+
+    summary = st.session_state.get("source_summary")
     source_name = st.session_state.get("source_name")
-    summary = st.session_state.get("source_summary") or {}
     results_count = len(st.session_state.get("results", []))
 
-    if st.session_state.get("document_index") is not None and source_name:
-        mode_text = "Preview Adapter" if summary.get("is_mock") else "Live Vector Engine"
-        st.markdown(
-            f"""
-            <div class="qg-sidebar-stat">
-                <div style="font-size:0.72rem;text-transform:uppercase;color:#14B8A6;font-weight:700;">
-                    Active Session
-                </div>
-                <div style="font-weight:700;color:#FFFFFF;margin:0.2rem 0;">
-                    {html.escape(str(source_name))}
-                </div>
-                <div style="font-size:0.8rem;color:#CBD5E1;">
-                    {summary.get('chunk_count', 0)} passages · {results_count} verified MCQ(s)<br/>
-                    Mode: {html.escape(mode_text)}
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+    if st.session_state.get("document_index") is not None and summary:
+        passages = summary.get("chunk_count", 0)
+        mode_txt = "Preview Adapter" if summary.get("is_mock") else "Live Vector Index"
+        status_html = (
+            f'<span style="color:#34D399;font-weight:700;font-family:JetBrains Mono,monospace;font-size:0.76rem;">'
+            f'● SOURCE INDEXED</span><br/>'
+            f'<span style="font-weight:700;color:#F8FAFC;">{html.escape(str(source_name or ""))}</span><br/>'
+            f'<span style="color:#94A3B8;font-size:0.77rem;">'
+            f'{passages} passages · {html.escape(mode_txt)}</span>'
         )
     else:
-        st.markdown(
-            f"""
-            <div class="qg-sidebar-stat">
-                <div style="font-size:0.72rem;text-transform:uppercase;color:#94A3B8;font-weight:700;">
-                    Active Session
-                </div>
-                <div style="color:#CBD5E1;margin-top:0.2rem;">
-                    No source indexed yet.<br/>
-                    Verified MCQs: {results_count}
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        status_html = (
+            '<span style="color:#FBBF24;font-weight:700;font-family:JetBrains Mono,monospace;font-size:0.76rem;">'
+            '○ STANDBY // NO SOURCE</span><br/>'
+            '<span style="color:#94A3B8;font-size:0.77rem;">'
+            'Upload PDF or paste text</span>'
         )
 
-    st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
-    with st.expander("Workflow Guide"):
+    st.markdown(
+        f"""
+        <div class="qg-sidebar-stat">
+            {status_html}
+            <hr style="border-color:rgba(56,189,248,0.18);margin:0.6rem 0;"/>
+            <span style="color:#CBD5E1;">Verified MCQs: <strong style="color:#22D3EE;">{results_count}</strong></span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    with st.expander("Mission Workflow"):
         st.markdown(
-            "1. Process a PDF or pasted text in **Upload Source**.\n"
-            "2. Submit MCQs in **MCQ Workspace**.\n"
-            "3. Inspect passages & scores in **Verification Results**.\n"
-            "4. Export CSV/JSON reports in **Analytics**."
+            "1. **Upload Source:** PDF (≤10 MB) or pasted text\n"
+            "2. **Verify MCQs:** Single form or JSON batch\n"
+            "3. **Results:** Exact quotes + distractor scores\n"
+            "4. **Analytics:** Quality charts + CSV/JSON export"
         )
 
-if selected_page in {"Upload Source", "MCQ Workspace", "Verification Results", "Analytics"}:
+if selected_page not in ("Home", "About"):
     render_workflow_stepper(selected_page)
 
 PAGE_RENDERERS = {

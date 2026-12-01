@@ -59,7 +59,7 @@ def _clear_mcq_form() -> None:
 
 
 def _render_single_mcq_tab(has_source: bool) -> None:
-    """Render the single 4-option MCQ submission form and live preview."""
+    """Render the single 4-option MCQ submission form and live HUD preview."""
     form_col, preview_col = st.columns([1.25, 0.95], gap="large")
 
     with form_col:
@@ -147,7 +147,7 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                         result = run_mcq_verification(mcq, st.session_state["document_index"])
                     st.session_state["latest_result"] = result
                     st.session_state["results"].append(result)
-                    st.success("Verification complete! Review the summary card on the right.")
+                    st.success("Verification complete! Inspect the HUD summary on the right.")
                 except (ValueError, RuntimeError) as exc:
                     st.error(f"Verification failed: {exc}")
 
@@ -168,15 +168,15 @@ def _render_single_mcq_tab(has_source: bool) -> None:
                 for idx, letter in enumerate("ABCD"):
                     text_val = html.escape(opts_preview[idx] or f"Option {letter} (empty)")
                     cls = "qg-opt-correct" if idx == idx_preview else "qg-opt-neutral"
-                    tag = " (marked correct)" if idx == idx_preview else ""
-                    pills.append(f'<div class="qg-opt {cls}">{letter}. {text_val}{tag}</div>')
+                    tag = '<span class="qg-opt-tag" style="color:#34D399;">Marked Correct</span>' if idx == idx_preview else ""
+                    pills.append(f'<div class="qg-opt {cls}"><span>{letter}. {text_val}</span>{tag}</div>')
                 st.markdown(
                     f"""
                     <div class="qg-card">
-                        <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;color:#2563EB;margin-bottom:0.35rem;">
-                            Draft MCQ Preview
+                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#22D3EE;margin-bottom:0.4rem;">
+                            DRAFT MCQ CONTRACT
                         </div>
-                        <div style="font-weight:700;color:#0F172A;margin-bottom:0.7rem;">
+                        <div style="font-weight:700;color:#F8FAFC;margin-bottom:0.75rem;">
                             {html.escape(q_preview or "Enter question stem...")}
                         </div>
                         {"".join(pills)}
@@ -187,9 +187,12 @@ def _render_single_mcq_tab(has_source: bool) -> None:
             else:
                 st.markdown(
                     """
-                    <div class="qg-card" style="text-align:center;padding:2rem 1.2rem;">
-                        <div style="font-weight:700;color:#0F172A;margin-bottom:0.35rem;">Ready to Verify</div>
-                        <p style="font-size:0.88rem;color:#64748B;margin:0;">
+                    <div class="qg-card" style="text-align:center;padding:2.2rem 1.2rem;">
+                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:#22D3EE;font-weight:700;margin-bottom:0.4rem;">
+                            VERIFICATION STUDIO READY
+                        </div>
+                        <div style="font-weight:700;color:#F8FAFC;margin-bottom:0.4rem;">Awaiting Question Input</div>
+                        <p style="font-size:0.88rem;color:#94A3B8;margin:0;">
                             Fill in a question on the left or click <strong>Load Worked Example</strong>
                             and submit to inspect factual grounding and distractor quality.
                         </p>

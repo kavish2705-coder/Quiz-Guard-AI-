@@ -49,11 +49,14 @@ def render_analytics() -> None:
     if not results:
         st.markdown(
             """
-            <div class="qg-card" style="text-align:center;padding:2.3rem 1.5rem;">
-                <div style="font-size:1.1rem;font-weight:700;color:#0F172A;margin-bottom:0.4rem;">
+            <div class="qg-card" style="text-align:center;padding:2.4rem 1.5rem;">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#22D3EE;font-weight:700;margin-bottom:0.4rem;">
+                    TELEMETRY IDLE
+                </div>
+                <div style="font-size:1.12rem;font-weight:700;color:#F8FAFC;margin-bottom:0.4rem;">
                     No Analytics Data Yet
                 </div>
-                <p style="font-size:0.9rem;color:#64748B;margin:0;">
+                <p style="font-size:0.9rem;color:#94A3B8;margin:0;">
                     Verify one or more MCQs in <strong>MCQ Workspace</strong> to populate
                     quiz-wide metrics, distributions, and downloadable reports.
                 </p>
