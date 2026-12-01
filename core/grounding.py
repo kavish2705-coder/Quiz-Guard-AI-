@@ -380,9 +380,15 @@ def _evaluate_claim_with_nli(
         needs_review = True
     elif strong_entailment:
         grounding_status = "supported"
-        needs_review = False
         if _is_complex_reasoning_question(question, hypothesis):
             flags.append("complex_reasoning_caution")
+            review_reasons.append(
+                "Question or claim involves negation, numeric values, or code-output reasoning; "
+                "human review is recommended."
+            )
+            needs_review = True
+        else:
+            needs_review = False
     else:
         grounding_status = "insufficient_evidence"
         flags.append("insufficient_evidence")
@@ -538,12 +544,12 @@ def detect_ambiguity(
     flags: list[str] = []
     if supported_distractors:
         flags.append("supported_distractor")
-    if len(supported_indices) >= 2 or supported_distractors:
-        flags.append("multiple_supported_options")
         idx_list = ", ".join(str(r["option_index"]) for r in supported_distractors)
         review_reasons.append(
             f"Non-marked option(s) at index {idx_list} are factually supported by source evidence."
         )
+    if len(supported_indices) >= 2:
+        flags.append("multiple_supported_options")
     if partially_evaluated:
         flags.append("ambiguity_not_fully_evaluated")
         review_reasons.append(
