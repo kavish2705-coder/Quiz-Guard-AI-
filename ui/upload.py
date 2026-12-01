@@ -38,7 +38,7 @@ def render_upload() -> None:
 
     with left_col:
         with st.container(border=True):
-            st.subheader("1. Select Source Input")
+            st.subheader("01 · Select Source Input")
             mode = st.radio(
                 "Source type",
                 options=["PDF Upload", "Pasted Text"],
@@ -57,7 +57,7 @@ def render_upload() -> None:
                     render_score_bar(
                         f"File Size: {uploaded_file.name}",
                         min(size_mb, float(MAX_UPLOAD_MB)),
-                        color=ROYAL_BLUE if size_mb <= MAX_UPLOAD_MB else "#DC2626",
+                        color=TEAL_ACCENT if size_mb <= MAX_UPLOAD_MB else "#F43F5E",
                         max_val=float(MAX_UPLOAD_MB),
                     )
                     st.caption(f"{size_mb:.2f} MB / {MAX_UPLOAD_MB}.00 MB limit")
@@ -145,11 +145,14 @@ def render_upload() -> None:
         if st.session_state.get("document_index") is None or not summary:
             st.markdown(
                 """
-                <div class="qg-card" style="text-align:center;padding:2.2rem 1.5rem;">
-                    <div style="font-size:1.1rem;font-weight:700;color:#0F172A;margin-bottom:0.4rem;">
+                <div class="qg-card" style="text-align:center;padding:2.5rem 1.5rem;">
+                    <div style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#22D3EE;font-weight:700;margin-bottom:0.45rem;">
+                        AWAITING SOURCE PAYLOAD
+                    </div>
+                    <div style="font-size:1.12rem;font-weight:700;color:#F8FAFC;margin-bottom:0.45rem;">
                         No Source Indexed Yet
                     </div>
-                    <p style="font-size:0.9rem;color:#64748B;margin:0;">
+                    <p style="font-size:0.9rem;color:#94A3B8;margin:0;">
                         Upload a readable PDF or paste study notes on the left to inspect
                         extracted pages, character-offset passages, and proceed to MCQ verification.
                     </p>
@@ -158,7 +161,7 @@ def render_upload() -> None:
                 unsafe_allow_html=True,
             )
         else:
-            st.subheader("2. Indexed Source Overview")
+            st.subheader("02 · Indexed Source Telemetry")
             if summary.get("is_mock"):
                 st.warning(
                     "Preview Adapter Active: Member 2's embedding index (`core/retrieval.py`) "
