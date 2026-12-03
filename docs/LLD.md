@@ -502,10 +502,10 @@ sequenceDiagram
       "recommendation": "Distractor 'List' is well-formed and plausible.",
       "raw_diagnostics": {
         "format": "short_text",
-        "question_similarity": 0.55,
-        "context_similarity": 0.62,
-        "raw_relevance": 0.585,
-        "answer_similarity": 0.68
+        "question_similarity": 0.76,
+        "context_similarity": 0.84,
+        "raw_relevance": 0.80,
+        "answer_similarity": 0.455
       }
     }
   ],
@@ -550,6 +550,9 @@ sequenceDiagram
 | `core.validation` | `normalize_option` | `normalize_option(text: str) -> str` | NFKC/whitespace-normalized `str` | — |
 | `core.validation` | `validate_mcq` | `validate_mcq(mcq: dict[str, Any]) -> None` | `None` | `ValueError` |
 | `core.validation` | `detect_duplicate_options` | `detect_duplicate_options(mcq: dict[str, Any]) -> list[dict[str, Any]]` | List of duplicate warnings | `ValueError` |
+| `core.distractor` | `compute_length_parity` | `compute_length_parity(options: list[str]) -> list[float]` | `0–100` length parity scores | — |
+| `core.distractor` | `classify_option_format` | `classify_option_format(text: str) -> str` | `numeric` / `code_like` / `sentence_like` / `short_text` | — |
+| `core.distractor` | `compute_structural_parity` | `compute_structural_parity(options: list[str], correct_index: int, *, ...) -> tuple[list[float], list[str]]` | `(scores, formats)` tuple | — |
 | `core.distractor` | `compute_weighted_distractor_score` | `compute_weighted_distractor_score(component_scores: dict[str, float]) -> float` | Score in `[0.0, 100.0]` | `ValueError` |
 | `core.distractor` | `classify_distractor` | `classify_distractor(score: float, flags: list[str] \| None = None) -> str` | Classification label | — |
 | `core.distractor` | `analyze_distractors` | `analyze_distractors(mcq: dict[str, Any], evidence: list[dict[str, Any]], *, ...) -> dict[str, Any]` | Distractor report dict | `ValueError` |
@@ -563,6 +566,27 @@ sequenceDiagram
 ---
 
 ## 19. Error Handling and Fallback Design
+
+```mermaid
+flowchart TD
+    Req["Incoming Verification Request"] --> Val{"validate_mcq()"}
+    Val -- "ValueError" --> ErrVal["Return needs_review=True + invalid_mcq_schema"]
+    Val -- "OK" --> Idx{"document_index valid & live?"}
+    Idx -- "None / is_mock=True / embeddings=None" --> ErrIdx["Preserve needs_review=True (missing_document_index / preview_document_index)"]
+    Idx -- "Live Index" --> Ret{"retrieve_evidence()"}
+    Ret -- "Exception / NotImplementedError" --> ErrRet["Preserve needs_review=True (retrieval_failed / retrieval_unavailable)"]
+    Ret -- "Passages Returned" --> NLI{"NLI Verification"}
+    NLI -- "Missing claim / NLI Exception" --> ErrNLI["Fallback needs_review=True (missing_option_claim / nli_unavailable)"]
+    NLI -- "Succeeded" --> NLIOut["supported / contradicted / needs_review / insufficient_evidence"]
+    ErrIdx --> Dis["analyze_distractors()"]
+    ErrRet --> Dis
+    ErrNLI --> Dis
+    NLIOut --> Dis
+    Dis --> Emb{"encode_text() valid & finite?"}
+    Emb -- "No" --> TF["TF-IDF Fallback (degraded_mode=True, tfidf_degraded_mode)"]
+    Emb -- "Yes" --> Done["Final VerificationResult"]
+    TF --> Done
+```
 
 - **Unavailable Inference vs. Insufficient Evidence:**
   - `missing_document_index`, `preview_document_index`, `retrieval_unavailable`, `retrieval_failed`, `missing_option_claim`, and `nli_unavailable` **always** resolve to `grounding_status="needs_review"` with `needs_review=True`.
